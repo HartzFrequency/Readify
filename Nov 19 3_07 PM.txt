@@ -1,0 +1,4540 @@
+# Components
+ng generate component components/admin-view-books
+ng generate component components/adminnav
+ng generate component components/adminviewreviews
+ng generate component components/authguard
+ng generate component components/book-form
+ng generate component components/checkout
+ng generate component components/dashboard
+ng generate component components/error
+ng generate component components/forgot-password
+ng generate component components/global-view-books
+ng generate component components/home-page
+ng generate component components/login
+ng generate component components/myorder
+ng generate component components/myreview
+ng generate component components/orderplaced
+ng generate component components/review
+ng generate component components/signup
+ng generate component components/user-view-books
+ng generate component components/usernav
+
+# Directives
+ng generate directive directives/close-on-resize
+ng generate directive directives/highlight-stock
+
+# Guards
+ng generate guard guards/admin
+ng generate guard guards/auth
+ng generate guard guards/user
+
+# Pipe
+ng generate pipe pipes/format-category
+
+# Services
+ng generate service services/auth
+ng generate service services/book
+ng generate service services/cart
+ng generate service services/order
+ng generate service services/review
+ng generate service services/user
+
+# Models (manual)
+mkdir -p src/app/models
+touch src/app/models/{book.model.ts,login.model.ts,order-item.model.ts,order.model.ts,review.model.ts,user.model.ts}
+
+
+ADMINS_VIEW_BOOKS
+
+.bricolage-grotesque-Font {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+*{
+    box-sizing: border-box;
+}
+
+.BookIcon{
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+} 
+
+mat-sidenav-container{
+    display: block;
+    width: 100%;
+}
+.sidenav-container{
+    height: 100%;
+    width: 100%;
+}
+mat-sidenav{
+    width: 300px;
+}
+
+-------------------
+`<div class="viewBooks container-fluid d-flex flex-column p-3">
+    <mat-sidenav-container class="sidenav-container shadow" style="height: auto;">
+
+        <mat-sidenav #editSidenav mode="side" position="end" [(opened)]="isEditSidebarOpen">
+            <div class="p-3">
+                <div class="d-flex justify-content-between align-items-center mb-5 bricolage-grotesque-Font ">
+                    <h2 class="m-0">Edit Book</h2>
+                    <button mat-icon-button (click)="closeEditSidebar()">
+                        <mat-icon>close</mat-icon>
+                    </button>
+                </div>
+                <form (ngSubmit)="submitEdit()" #editForm="ngForm">
+
+                    <div class="form-group">
+                        <label for="name" class="form-label">Name: </label>
+                        <input [(ngModel)]="editBook.name" name="name" class="form-control mb-2" placeholder="Name"
+                            required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="author" class="form-label">Author: </label>
+                        <input [(ngModel)]="editBook.author" name="author" class="form-control mb-2"
+                            placeholder="Author" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="price" class="form-label">Price: </label>
+                        <input [(ngModel)]="editBook.price" name="price" type="number" class="form-control mb-2"
+                            placeholder="Price" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="stock" class="form-label">Stock: </label>
+                        <input [(ngModel)]="editBook.stock" name="stock" type="number" class="form-control mb-2"
+                            placeholder="Stock" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="category" class="form-label">Category: </label>
+                        <input [(ngModel)]="editBook.category" name="category" class="form-control mb-2"
+                            placeholder="Category" required>
+                        <!-- <select class="form-select" [(ngModel)]="editBook.category" >
+                                <option disabled value="">All Categories</option>
+                                <option *ngFor="let category of categories" [value]="category" >{{category}}</option>
+                            </select> -->
+                    </div>
+
+                    <div class="form-group">
+                        <label for="description" class="form-label">Description: </label>
+                        <textarea [(ngModel)]="editBook.description" name="description" class="form-control mb-2"
+                            placeholder="Description" rows="5"></textarea>
+                    </div>
+                    <button mat-raised-button color="primary" type="submit">Submit</button>
+                </form>
+            </div>
+        </mat-sidenav>
+
+
+        <div class="container-fluid  min-vh-100 shadow-lg rounded p-3" style="overflow-x: hidden;">
+
+            <div class="heading">
+                <p class="display-4 text-center my-4 bricolage-grotesque-Font">
+                    <mat-icon class="BookIcon" color="primary">menu_book</mat-icon> Manage Books
+                </p>
+            </div>
+
+            <mat-divider></mat-divider>
+
+            <div class="d-flex justify-content-between my-3 flex-wrap libertinus-sans-regular">
+                <input type="text" class="form-control w-50" placeholder="Search books by name..."
+                    [(ngModel)]="searchText" (input)="onSearchChange()">
+
+                <select class="form-select w-50" [(ngModel)]="selectedCategory" (change)="onCategoryChange()">
+                    <option value="">All Categories</option>
+                    <option *ngFor="let cat of categories" [value]="cat">{{cat}}</option>
+                </select>
+            </div>
+
+            <div class="row g-3 justify-content-center my-4 libertinus-sans-regular">
+                <div class="col-auto" *ngFor="let book of paginatedBooks">
+
+                    <!-- card -->
+                    <div class="card h-100 p-1 shadow" style="width: 200px;">
+                        <div style="display: flex; justify-content: center;">
+                            <img class="img-thumbnail rounded" [src]="book.image" [alt]="book.name"
+                                style="height: 240px; width: 180px; object-fit: cover;">
+                        </div>
+                        <div class="card-body text-center p-1">
+                            <h5 class="h6 card-title">{{book.name}}</h5>
+                            <p class="mb-1"><strong>Author:</strong> {{book.author}}</p>
+                            <p class="mb-1 text-success"><strong>Price:</strong> ₹{{book.price}}</p>
+                            <p class="mb-1" [ngClass]="{'text-danger': book.stock < 10}">
+                                <strong>Stock:</strong> {{book.stock}}
+                            </p>
+                            <p class="mb-1"><strong>Category:</strong> {{book.category}}</p>
+                        </div>
+                        <div class="d-flex justify-content-between px-2 pb-2">
+                            <button type="button" class="btn btn-sm btn-primary w-50 me-1"
+                                (click)="openEditSidebar(book)">Edit</button>
+                            <button class="btn btn-sm btn-danger w-50 ms-1"
+                                (click)="confirmDelete(book)">Delete</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div *ngIf="filteredBooks.length === 0" class="text-center text-muted mt-4">
+                <div class="no-result">No books found.</div>
+            </div>
+
+
+            <div class="d-flex justify-content-center mt-3">
+                <button class="btn btn-outline-primary me-2" (click)="prevPage()"
+                    [disabled]="currentPage === 1">Previous</button>
+                <span class="align-self-center">Page {{currentPage}} of {{totalPages}}</span>
+                <button class="btn btn-outline-primary ms-2" (click)="nextPage()"
+                    [disabled]="currentPage === totalPages">Next</button>
+            </div>
+        </div>
+    </mat-sidenav-container>
+</div>
+
+
+<ng-template #deleteDialog>
+    <div
+        class="position-fixed top-0 start-0 w-100 h-100 bg-dark bg-opacity-50 d-flex justify-content-center align-items-center z-3">
+        <div class="bg-white p-4 rounded shadow" style="width: 300px;">
+            <h5 class="mb-3">Confirm Delete</h5>
+            <p>Are you sure you want to delete <strong>{{ bookToDelete?.name }}</strong>?</p>
+            <div class="d-flex justify-content-end mt-3">
+                <button class="btn btn-secondary me-2" (click)="cancelDelete()">Cancel</button>
+                <button class="btn btn-danger" (click)="deleteBookConfirmed()">Delete</button>
+            </div>
+        </div>
+    </div>
+</ng-template>
+
+<ng-container *ngIf="showDeleteDialog">
+    <ng-container *ngTemplateOutlet="deleteDialog"></ng-container>
+</ng-container>
+
+-----------------
+import { Component, OnInit } from '@angular/core';
+import { ToastrService } from 'ngx-toastr';
+import { Book } from 'src/app/models/book.model';
+import { BookService } from 'src/app/services/book.service';
+
+@Component({
+  selector: 'app-admin-view-books',
+  templateUrl: './admin-view-books.component.html',
+  styleUrls: ['./admin-view-books.component.css']
+})
+export class AdminViewBooksComponent implements OnInit {
+
+  books: Book[] = [];
+  filteredBooks: Book[] = [];
+  paginatedBooks: Book[] = [];
+
+  categories: string[] = ['Fiction','Non-Fiction','Science','Comics',
+    'Romance','Thriller','Fantasy','Children','Self-help','History','Programming'];
+  
+  searchText = '';
+  selectedCategory = '';
+
+  showDeleteDialog = false;
+  isEditSidebarOpen = false;
+  editBook: Book = {
+    _id: '',
+    name: '',
+    author: '',
+    description: '',
+    price: 0,
+    stock: 0,
+    category: '',
+    image: ''
+  }
+
+  bookToDelete: Book | null = null;
+  currentPage = 1;
+  pageSize = 5;
+  totalPages = 1;
+  
+  constructor(private bookService: BookService, private toastr: ToastrService){}
+
+  ngOnInit(): void {
+    this.fetchBooks()
+  }
+
+  fetchBooks() {
+    this.bookService.getAllBooks().subscribe((bookdata)=>{
+      this.books = bookdata
+      this.applyFilters();
+    })
+  }
+  
+  applyFilters() {
+    this.filteredBooks = this.books.filter(book =>
+      book.name.toLowerCase().includes(this.searchText.toLowerCase()) &&
+      (this.selectedCategory ? book.category === this.selectedCategory : true)
+    );
+    this.totalPages = Math.ceil(this.filteredBooks.length / this.pageSize);
+    this.paginate();
+  }
+  paginate() {
+    const start = (this.currentPage - 1) * this.pageSize;
+    const end = start + this.pageSize;
+    this.paginatedBooks = this.filteredBooks.slice(start, end);
+  }
+
+  nextPage() {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+      this.paginate();
+    }
+  }
+  prevPage() {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+      this.paginate();
+    }
+  }
+
+  onSearchChange():void{
+    this.applyFilters()
+  }
+  onCategoryChange():void{
+    this.applyFilters()
+  }
+
+  confirmDelete(book: Book) {
+    this.bookToDelete=book;
+    this.showDeleteDialog=true;
+  }
+  cancelDelete(){
+    this.bookToDelete = null;
+    this.showDeleteDialog=false
+  }
+
+  deleteBookConfirmed(){
+    if(this.bookToDelete?._id){
+      this.bookService.deleteBook(this.bookToDelete._id).subscribe((data)=>{
+        this.fetchBooks();
+        this.cancelDelete();
+        this.toastr.error(data.message, 'Deleted sucessfully', {timeOut: 2500})
+      },(error)=>{
+        this.toastr.error('Deleted Failed', error.message.message)
+      })
+    }
+  }
+  
+  openEditSidebar(book:Book){
+    this.editBook = { ...book};
+    this.isEditSidebarOpen = true;
+  }
+  closeEditSidebar(){
+    this.isEditSidebarOpen=false;
+  }
+  submitEdit(){
+    if (this.editBook._id) {
+      this.bookService.updateBook(this.editBook).subscribe({
+        next: (data)=>{
+          this.fetchBooks()
+          this.closeEditSidebar()
+          this.toastr.info(data.message, data.Book.name, {timeOut: 2500})
+        },
+        error: (error)=>{
+          this.toastr.error('Update Failed', error.message.message)
+          console.log('Update failed', error);
+        }
+      })
+    }
+  }
+
+}
+     
+
+ADMIN NAV--------------------
+css
+.bricolage-grotesque-NavFont {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 700;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;
+}
+
+mat-toolbar,
+.mobile-view {
+    background-color: #1A1A1A;
+    color: whitesmoke;
+}
+
+.navbar-brand:hover {
+    background-color: rgba(195, 175, 167, 0.3);
+}
+
+.nav-link {
+    padding: 4px 8px;
+    border-radius: 4px
+}
+
+.nav-link:hover {
+    background-color: rgba(195, 175, 167, 0.2);
+}
+
+
+
+.mobile-view {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.5s ease-in-out, opacity 0.3s ease-in-out;
+}
+
+.mobile-view.show {
+    max-height: 200px;
+    opacity: 1;
+}
+
+mat-icon:hover {
+    cursor: pointer;
+}
+
+.Routing {
+    font-size: 14px;
+}
+
+.top-container {
+    display: flex;
+    align-items: center;
+}
+---------------------------
+<mat-toolbar class="d-flex justify-content-between bricolage-grotesque-NavFont text-white w-100">
+    <div class="Branding">
+        <div class="d-flex align-items-center">
+            <a class="navbar-brand mb-0 h1" routerLink="/admin"><b>Readify Market</b></a>
+        </div>  
+    </div>
+
+    <div class="Routing d-flex flex-row justify-content-between align-items-center gap-2">
+
+        <ul class="navbar-nav d-none d-lg-flex  
+            flex-row justify-content-center align-items-center gap-2">
+
+            <!-- user profile in laptop view -->
+            <li>
+                <div class="d-flex align-items-center border border-light text-light rounded-pill px-2"
+                    style="background-color: #2A3439; height: 30px;">
+                    <span class="material-icons me-1">account_circle</span>
+                    <span class="me-1">{{ username }}</span> /
+                    <span class="fw-bold ms-1">{{ role | titlecase}}</span>
+                </div>
+            </li>
+            <li class="nav-item"><a class="nav-link" routerLink="/admin">Home</a></li>
+            <li class="nav-item"><a class="nav-link" routerLink="/admin/dashboard">DasbhBoard</a></li>
+            <li>
+                <button mat-button [matMenuTriggerFor]="menu">Books<mat-icon iconPositionEnd
+                        style="color: white;">arrow_drop_down</mat-icon> </button>
+                <mat-menu #menu="matMenu">
+                    <button mat-menu-item routerLink="/admin/viewBook">View Books</button>
+                    <!-- <button mat-menu-item routerLink="/">Edit Books</button> -->
+                    <button mat-menu-item routerLink="/admin/addBook" >Add Books</button>
+                </mat-menu>
+            </li>
+            <li class="nav-item"><a class="nav-link" routerLink="/admin/orderPlaced">Orders</a></li>
+            <li class="nav-item"><a class="nav-link" routerLink="/admin/viewReview">Reviews</a></li>     
+        </ul>
+        <div class="d-flex align-items-center gap-2">
+            <mat-icon class="d-flex d-lg-none" (click)="toggleMenu()">{{ showMenu ? 'close' : 'menu' }}</mat-icon>
+            <button mat-raised-button color="warn" (click)="logout()">Logout</button>
+        </div>
+    </div>
+</mat-toolbar>
+
+<div class="mobile-view" [class.show]="showMenu" appCloseOnResize [showMenu]="showMenu" (closeMenu)="showMenu = $event">
+    <div class="container-fluid py-1">
+        <div class="row align-items-center">
+
+            <!-- Col1: Navigation -->
+            <div class="col-12 bricolage-grotesque-NavFont">
+                <ul class="navbar-nav d-flex flex-column justify-content-center align-items-start ps-5 gap-1">
+                    <li class="nav-item"><a class="nav-link" routerLink="/admin">Home</a></li>
+                    <li class="nav-item"><a class="nav-link" routerLink="/admin/dashboard">DasbhBoard</a></li>
+                    <li class="nav-item"><a class="nav-link" routerLink="/admin/orderPlaced">Orders</a></li>
+                    <li class="nav-item"><a class="nav-link" routerLink="/admin/viewReview">Reviews</a></li>
+                    <li class="nav-item">
+                        <button mat-button [matMenuTriggerFor]="menu" style="color: white;">Books
+                            <mat-icon style="color: white;" iconPositionEnd>arrow_drop_down</mat-icon></button>
+                        <mat-menu #menu="matMenu">
+                            <button mat-menu-item routerLink="/admin/viewBook" >View Books</button>
+                            <!-- <button mat-menu-item routerLink="/" >Edit Books</button> -->
+                            <button mat-menu-item routerLink="/admin/addBook" >Add Books</button>
+                        </mat-menu>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<router-outlet></router-outlet>
+
+------------------------------
+import { Component } from '@angular/core';
+import { Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+import { ToastrService } from 'ngx-toastr';
+import { AuthService } from 'src/app/services/auth.service';
+
+@Component({
+  selector: 'app-adminnav',
+  templateUrl: './adminnav.component.html',
+  styleUrls: ['./adminnav.component.css']
+})
+export class AdminnavComponent {
+
+  username:string
+  role:string
+  showMenu: boolean = false;
+  isLoggedIn: boolean = false;
+  breakPoint: {breakpoint:number, of:string} = {breakpoint:950, of:'admin'};
+
+  constructor(private router: Router,
+    private toastr: ToastrService,
+    private authService: AuthService) {}
+
+
+  toggleMenu(): void {
+    this.showMenu = !this.showMenu
+  }
+
+  ngOnInit(): void {
+    const decoded: { id: any, name: string, role: string } = jwtDecode(localStorage.getItem('authToken'));
+    this.username=decoded.name
+    this.role=decoded.role
+  }
+
+
+
+  logout():void {
+    this.authService.logout()
+    this.toastr.success('Logout successful', 'user logout successfully')
+    this.router.navigate(['/'])
+  }
+
+}
+
+ADMIN VIEW REVIEWS-----------------------------
+css
+
+ 
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-dialog {
+    max-width: 400px;
+}
+
+.stars{
+    font-size: 30px;
+}
+----------------------
+<div class="reviews container-fluid min-vh-100 d-flex flex-column p-3">
+    <div class="shadow-lg p-4 rounded min-vh-100">
+
+        <div class="heading">
+            <p class="display-4 text-center my-4 bricolage-grotesque-Font">View Reviews</p>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <div class="d-flex justify-content-between my-3">
+            <input type="text" class="form-control w-75" placeholder="Search reviews..." [(ngModel)]="searchText"
+                (ngModelChange)="applyFilters()">
+            <select class="form-select w-25" [(ngModel)]="sortOrder" (ngModelChange)="applyFilters()">
+                <option value="asc">Sort by Date: Ascending</option>
+                <option value="desc">Sort by Date: Descending</option>
+            </select>
+        </div>
+
+        <div *ngFor="let review of filteredReviews; let i=index" class="card mb-3 shadow-sm">
+            <div class="card-body">
+                <div class="container user-reviews" style="width: auto;">
+                    <h2 class="card-title bricolage-grotesque-Font">{{ review.bookId.name }}</h2>
+                    <h4>
+                        <span class="text-warning stars">{{review.rating}}★</span>
+                    </h4>
+                    <p class="text-muted mb-1">Date: {{ review.date | date:'medium' }}</p>
+                    <h3 class="bricolage-grotesque-Font mt-1">{{ review.reviewText }} ~ <span class="libertinus-sans-regular-italic">{{review.userId.name}}</span></h3>
+                    <div class="d-flex gap-2">
+                        <button mat-raised-button color="primary" class="w-50" (click)="openModal(review)">VIEW
+                            BOOK</button>
+                        <button mat-raised-button color="warn" class="w-50" (click)="openUserModal(i)">VIEW
+                            PROFILE</button>
+                    </div>
+                </div>
+
+                <!-- user data -->
+                <div [id]="'userModal-' + i" class="container shadow rounded mt-2" style="display:none; width: 97%; background-color: rgba(180 122, 200, 0.5)">
+                    <div class="content p-3 bricolage-grotesque-Font">
+                        <div class="header d-flex justify-content-between align-items-center">
+                            <h3 class="modal-title">User Details</h3>
+                            <button type="button" class="btn-close" (click)="closeUserModal(i)"></button>
+                        </div>
+                        <div class="text-start">
+                            <p><strong>Name:</strong> {{review.userId.name}}</p>
+                            <p><strong>Email:</strong> {{review.userId.email}}</p>
+                            <p><strong>Phone Number:</strong> {{review.userId.phoneNo}}</p>
+                        </div>
+                    </div>
+                </div>
+
+            </div> 
+        </div>
+
+        <div id="bookModal" class="modal" tabindex="-1" style="display:none;">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Book Details</h5>
+                        <button type="button" class="btn-close" (click)="closeModal()"></button>
+                    </div>
+                    <div class="modal-body text-center" *ngIf="selectedBook">
+                        <img [src]="selectedBook.image" alt="{{selectedBook.name}}" class="img-fluid mb-3"
+                            style="max-height:150px;">
+                        <p><strong>Title:</strong> {{selectedBook.name}}</p>
+                        <p><strong>Author:</strong> {{selectedBook.author}}</p>
+                        <p><strong>Price:</strong> ₹{{selectedBook.price}}</p>
+                        <p><strong>Category:</strong> {{selectedBook.category}}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+---------------------------
+import { Component, OnInit } from '@angular/core';
+import { Review } from 'src/app/models/review.model';
+import { ReviewService } from 'src/app/services/review.service';
+
+
+interface ReviewBackend {
+  bookId: {
+    author: string;
+    category: string;
+    description: string;
+    image: string;
+    name: string;
+    price: number;
+    stock: number;
+  };
+  rating: number;
+  date: Date;
+  reviewText: string;
+  userId: {
+    email: string;
+    name: string;
+    phoneNo: string;
+  };
+}
+
+
+
+
+@Component({
+  selector: 'app-adminviewreviews',
+  templateUrl: './adminviewreviews.component.html',
+  styleUrls: ['./adminviewreviews.component.css']
+})
+export class AdminviewreviewsComponent implements OnInit {
+
+  searchText: string = ''
+  sortOrder: string = ''
+
+  reviews: ReviewBackend[] = [];
+
+  filteredReviews: Review[] = this.reviews
+  selectedBook: Review | null = null;
+
+  constructor(private reviewService: ReviewService) { }
+
+  ngOnInit(): void {
+    this.reviewService.getAllReviews().subscribe((data) => {
+      this.reviews = data;
+      this.applyFilters();
+      console.log(this.reviews);
+    })
+  }
+
+  openModal(review: any) {
+    this.selectedBook = review.bookId;
+    const modal = document.getElementById('bookModal');
+    if (modal) {
+      modal.style.display = 'block';
+    }
+  }
+
+  closeModal() {
+    const modal = document.getElementById('bookModal');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+    this.selectedBook = null;
+  }
+
+  openUserModal(index:number){
+    const userModal = document.getElementById('userModal-'+index);
+    if (userModal) {
+      userModal.style.display = 'block';
+    }
+  }
+  closeUserModal(index:number){
+    const userModal = document.getElementById('userModal-'+index);
+    if (userModal) {
+      userModal.style.display = 'none';
+    }
+  }
+
+  applyFilters() {
+    let filtered = [...this.reviews]; 
+
+    if (this.searchText) {
+      filtered = filtered.filter(review =>
+        review.reviewText.toLowerCase().includes(this.searchText.toLowerCase()) ||
+        review.userId.name.toLowerCase().includes(this.searchText.toLowerCase()) ||
+        review.bookId.name.toLowerCase().includes(this.searchText.toLowerCase()) 
+      );
+    }
+
+    if (this.sortOrder === 'asc') {
+      filtered.sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    } else if (this.sortOrder === 'desc') {
+      filtered.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+    }
+
+    this.filteredReviews = filtered;
+  }
+}
+
+
+BookForm-------------------------
+.bricolage-grotesque-Font {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+.Bookform{
+    background: url(../../../assets/images/form.png);
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.form-container{
+    background-color: rgba(255, 255, 255, 0.98);
+    padding: 30px;
+    border-radius: 10px;
+    max-width: 900px;
+    width: 100%;
+    box-shadow: 0 4px 10px rgba(0, 0, 0, 0.2);
+}
+img{
+    border-radius: 5px;
+    max-width: 150px;
+    margin-top: 15px;
+}
+.btn-update{
+    background-color: #1976d2;
+    color: white;
+    border: none;
+}
+.btn-update:hover{
+    background-color: #1565c0;
+}
+-----------------------------
+<div class="Bookform container-fluid min-vh-100">
+    <div class="form-container py-5 bricolage-grotesque-Font">
+        <h1 class="text-center mb-4 bricolage-grotesque-Font ">Add Book</h1>
+        <form [formGroup]="bookForm" (ngSubmit)="addBook()">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Book Title *</label>
+                        <input type="text" class="form-control" formControlName="name">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Author *</label>
+                        <input type="text" class="form-control" formControlName="author">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Price *</label>
+                        <input type="number" class="form-control" formControlName="price">
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Stock Quantity *</label>
+                        <input type="number" class="form-control" formControlName="stock">
+                    </div>
+                </div>
+
+                <div class="col-md-6">
+                    <div class="mb-3">
+                        <label class="form-label">Category *</label>
+                        <select class="form-select" formControlName="category" >
+                            <option selected disabled value="">All Categories</option>
+                            <option *ngFor="let category of categories" [value]="category" >{{category}}</option>
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Description *</label>
+                        <textarea class="form-control"
+                            rows="3" formControlName="description"></textarea>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label">Cover Image *</label>
+                        <input type="string" class="form-control" formControlName="image" >
+                    </div>
+                    <!-- <div class="mb-3">
+                        <label class="form-label">Cover Image *</label>
+                        <input type="file" class="form-control">
+                    </div> -->
+                </div>
+            </div>
+            <button type="submit" class="w-100 mt-3" mat-raised-button color="primary" [disabled]="bookForm.invalid" >Add Book</button>
+        </form>
+    </div>
+</div>
+--------------------------
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { ToastrService } from 'ngx-toastr';
+import { BookService } from 'src/app/services/book.service';
+
+@Component({
+  selector: 'app-book-form',
+  templateUrl: './book-form.component.html',
+  styleUrls: ['./book-form.component.css']
+})
+export class BookFormComponent implements OnInit{
+
+  bookForm!:FormGroup;  
+  categories: string[] = ['Fiction','Non-Fiction','Science','Comics',
+  'Romance','Thriller','Fantasy','Children','Self-help','History','Programming'];
+  
+  constructor(private fb: FormBuilder,
+    private bookService:BookService,
+    private toastr: ToastrService){}
+
+  ngOnInit(): void {
+    this.bookForm = this.fb.group({
+      name:['', Validators.required],
+      author:['', Validators.required],
+      price:[null, [Validators.required, Validators.min(1)]],
+      stock:[null,[Validators.required, Validators.min(0)]],
+      category:['', Validators.required],
+      description:['', Validators.required],
+      image:['',Validators.required]
+    })
+  }
+
+  addBook(){    
+    if (this.bookForm.valid) {
+      this.bookService.addBook(this.bookForm.value).subscribe((res)=>{
+        this.toastr.success(res.message ,'Success',  { timeOut: 3000 })
+      })
+    }
+    this.bookForm.reset()
+  }
+
+
+}
+
+
+
+checkout ----------------
+.bricolage-grotesque-Font {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+img.img-thumbnail{
+    object-fit: cover;
+}
+
+.checkoutIcon{
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+}
+
+--------------------------------
+<div class="checkout container-fluid min-vh-100 p-3">
+
+  <div class="container-fluid min-vh-100 rounded shadow-lg">
+
+    <div class="heading bricolage-grotesque-Font">
+      <p class="display-4 my-2 py-4 text-center">
+          <mat-icon class="checkoutIcon" color="primary">receipt_long</mat-icon> Checkout
+      </p>
+    </div>
+
+    <div class="row">
+      <div class="col-md-8 p-5">
+        <mat-card >
+          <p class="mb-3 bricolage-grotesque-Font" style="font-size: 24px;">Enter Shipping Details</p>
+
+          <form [formGroup]="checkoutForm">
+            <mat-form-field appearance="outline" class="w-100 mb-2">
+              <mat-label>Email</mat-label>
+              <input matInput formControlName="email" required>
+            </mat-form-field>
+
+            <div class="row">
+              <div class="col-md-6">
+                <mat-form-field appearance="outline" class="w-100 mb-2">
+                  <mat-label>First Name</mat-label>
+                  <input matInput formControlName="firstName" required>
+                </mat-form-field>
+              </div>
+              <div class="col-md-6">
+                <mat-form-field appearance="outline" class="w-100 mb-2">
+                  <mat-label>Last Name</mat-label>
+                  <input matInput formControlName="lastName" required>
+                </mat-form-field>
+              </div>
+            </div>
+
+            <mat-form-field appearance="outline" class="w-100 mb-2">
+              <mat-label>Street</mat-label>
+              <input matInput placeholder="Start typing address" formControlName="street">
+            </mat-form-field>
+
+            <div class="row">
+              <div class="col-md-6">
+                <mat-form-field appearance="outline" class="w-100 mb-2">
+                  <mat-label>Zip Code</mat-label>
+                  <input matInput formControlName="zipcode" required>
+                </mat-form-field>
+              </div>
+              <div class="col-md-6">
+                <mat-form-field appearance="outline" class="w-100 mb-2">
+                  <mat-label>City</mat-label>
+                  <input matInput formControlName="city" required>
+                </mat-form-field>
+              </div>
+            </div>
+            
+            <mat-form-field appearance="outline" class="w-100 mb-2">
+              <mat-label>Phone Number</mat-label>
+              <input matInput formControlName="phone" required>
+            </mat-form-field>
+          </form>
+          <button type="button" (click)="checkout()" [disabled]="checkoutForm.invalid"  class="btn btn-success w-100 d-flex align-items-center justify-content-center gap-2 mb-1">
+            <span class="material-icons">send</span> Proceed to checkout
+          </button>
+        </mat-card>
+      </div>
+
+      <div class="col-md-4">
+
+        <mat-card class="p-4">
+          <div class="d-flex justify-content-between align-items-center mb-3">
+            <p class="mb-3 bricolage-grotesque-Font" style="font-size: 18px;">Enter Shipping Details</p>
+          </div>
+
+          <div>
+            <p class="d-flex justify-content-between">Subtotal <span>{{cartTotal() | currency:'INR'}}</span></p>
+            <p class="d-flex justify-content-between">Shipping <span>{{RanShipping | currency:'INR' }}</span></p>
+            <p class="d-flex justify-content-between">Estimated Tax <span>{{RanTax | currency:'INR'}}</span></p>
+            <mat-divider></mat-divider>
+            <p class="d-flex justify-content-between fw-bold mt-2">Total <span>{{ getTotal() | currency:'INR' }}</span></p>
+          </div>
+
+          <!-- <p class="mt-3">{{RandomDate}}</p> -->
+          <mat-list class="shadow-sm m-2 p-2 rounded">
+            <mat-list-item *ngFor="let book of cart.orders"
+              class="my-2 shadow-sm rounded libertinus-sans-regular"
+              style="background-color: rgba(180, 122, 200, 0.4); height: auto; width: 100%;">
+              <div class="d-flex justify-content-between w-100 align-items-center">
+
+                <div class="d-flex mt-3">
+                  <img [src]="book.image" alt="Product" class="img-thumbnail" style="width:80px;">
+                  <div class="ms-2">
+                    <h4 class="libertinus-sans-regular">{{ book.title }}</h4>
+                    <p>Price: {{ book.price }} | Qty: {{ book.quantity }}</p>
+                  </div>
+                </div>
+              </div>
+
+            </mat-list-item>
+            <mat-divider></mat-divider>
+          </mat-list>
+        </mat-card>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+
+-------------------------------
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup } from '@angular/forms';
+import { jwtDecode } from 'jwt-decode';
+import { CartService } from 'src/app/services/cart.service';
+import { Order } from 'src/app/models/order.model';
+import { Router } from '@angular/router';
+import { OrderService } from 'src/app/services/order.service';
+import { ToastrService } from 'ngx-toastr';
+
+@Component({
+  selector: 'app-checkout',
+  templateUrl: './checkout.component.html',
+  styleUrls: ['./checkout.component.css']
+})
+export class CheckoutComponent implements OnInit {
+
+  checkoutForm!: FormGroup;
+  userId:string;
+  userName:string;
+  RanShipping:number;
+  RanTax:number;
+
+
+  constructor(private fb: FormBuilder,
+    private cartService:CartService,
+    private router: Router,
+    private orderService: OrderService){}
+
+
+  ngOnInit(): void {
+    this.checkoutForm = this.fb.group({
+      email: '',
+      firstName: '',
+      lastName: '',
+      street: '',
+      zipcode:'',
+      city:'',
+      phone: ''
+    })
+    const decoded: { id: any, name: string, role: string } = jwtDecode(localStorage.getItem('authToken'));
+    this.userId=decoded.id;
+    this.userName=decoded.name;
+    this.RanShipping = Math.floor(Math.random()*30)
+    this.RanTax = Math.floor(Math.random()*10)
+    this.loadCart()
+  }
+
+  cart: any = { orders: [] };
+
+  loadCart(): void {
+    this.cartService.getCartByUserId(this.userId).subscribe((data) => {
+      this.cart = data.cart;
+    });
+  }
+  cartTotal():number{
+    return this.cart.orders.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  }
+
+  getTotal(): number {
+    return this.cartTotal()+this.RanShipping+this.RanTax;
+  }
+
+  checkout(){
+    const {street,zipcode,city} = this.checkoutForm.value
+    const mappedItems = this.cart.orders.map((item:any)=>({
+      orderId: item.bookId,
+      orderName: item.title,
+      orderQuantity: item.quantity,
+      orderImage: item.image,
+    }))
+    let checkoutPayload:Order={
+      user: this.userId,
+      shippingAddress: street+', '+zipcode+', '+city,
+      totalAmount: this.getTotal(),
+      orderItems: mappedItems
+    }
+    console.log(checkoutPayload);    
+
+    let updatedCart =  JSON.parse(JSON.stringify(this.cart))
+    updatedCart.count=0;
+    updatedCart.orders=[]
+
+    this.cartService.updateCart(this.cart._id,updatedCart).subscribe((data)=>{
+      console.log('cart is updated, items moved to orders', data);
+      this.loadCart()      
+    })
+    this.orderService.placeOrder(checkoutPayload).subscribe((data)=>{
+      console.log('orders is placed successfully', data);
+      
+    })
+    this.router.navigate(['/user/viewBooks'])
+
+  }
+
+}
+
+
+Dashboard---------------------------
+.bricolage-grotesque-DashFont {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+--------------------------------
+<div class="dashboard container-fluid d-flex justify-content-center align-items-center p-3 min-vh-80">
+    <div class="container-fluid rounded min-vh-100 shadow-lg p-3">
+
+        <div>
+            <p class="display-4 text-center mt-5 bricolage-grotesque-DashFont">Admin Dashboard</p>
+        </div>
+        <mat-divider></mat-divider>
+        <div class="row my-3 libertinus-sans-regular">
+            <div class="col-md-3">
+                <div id="card-orders" class="stat-card rounded shadow text-center p-1" style="background-color: #2E8E56;">
+                    <h4 class="card-subtitle mb-2">TOTAL USERS</h4>
+                    <p class="display-6"><span>👤</span>{{totalUsers}}</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div id="card-revenue" class="stat-card rounded shadow text-center p-1" style="background-color: #2F6FA1;">
+                    <h4 class="card-subtitle mb-2">TOTAL BOOKS</h4>
+                    <p class="display-6"><span>📔</span>{{totalBooks}}</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div id="card-users" class="stat-card rounded shadow text-center p-1" style="background-color: #B86A2C;">
+                    <h4 class="card-subtitle mb-2">TOTAL ORDERS</h4>
+                    <p class="display-6"><span>📦</span>{{totalOrders}}</p>
+                </div>
+            </div>
+            <div class="col-md-3">
+                <div id="card-books" class="stat-card rounded shadow text-center p-1" style="background-color: #7B3E94;">
+                    <h4 class="card-subtitle mb-2">TOTAL REVENUE</h4>
+                    <p class="display-6"><span>💰</span>{{totalRevenue}}</p>
+                </div>
+            </div>
+        </div>
+        <mat-divider></mat-divider>
+        <div class="my-3" >
+            <h1 class="bricolage-grotesque-DashFont">Users List</h1>
+            <div class="table-responsive" style="height: 100%;">
+                <table class="table custom-table shadow " >
+                    <thead class="table-success">
+                        <tr>
+                            <th>Sno.</th>
+                            <th>Username</th>
+                            <th>Email</th>
+                            <th>Mobile Number</th>
+                        </tr>
+                    </thead>
+                    <tbody *ngIf="paginatedUsers.length; else emptyBody;">
+                        <tr *ngFor="let user of paginatedUsers; let i = index">
+                          <td>{{ (currentPage - 1) * pageSize + i + 1 }}</td>
+                          <td>{{ user.name }}</td>
+                          <td>{{ user.email }}</td>
+                          <td>{{ user.phoneNo }}</td>
+                        </tr>
+                    </tbody>
+                      
+                </table>
+            </div>
+            <div class="d-flex justify-content-center mt-3">
+                <button mat-stroked-button (click)="previousPage()" [disabled]="currentPage === 1">Previous</button>
+                <button mat-stroked-button (click)="nextPage()" [disabled]="currentPage * pageSize >= users.length">Next</button>
+            </div>                  
+    
+        </div>
+    </div>
+</div>
+<ng-template #emptyBody >
+    <tbody>
+        <td>1</td>
+        <td>No Record Available</td>
+        <td>No Record Available</td>
+        <td>No Record Available</td>
+    </tbody>
+</ng-template>
+
+-----------------------------------
+import { Component, OnInit } from '@angular/core';
+import { User } from 'src/app/models/user.model';
+import { UserService } from 'src/app/services/user.service';
+
+@Component({
+  selector: 'app-dashboard',
+  templateUrl: './dashboard.component.html',
+  styleUrls: ['./dashboard.component.css']
+})
+export class DashboardComponent  implements OnInit{
+
+  users:User[]=[];
+  paginatedUsers:User[]=[];
+  currentPage=1;
+  pageSize =10;
+
+  totalUsers:number=0
+  totalBooks:number=0
+  totalOrders:number=0
+  totalRevenue:number=0
+
+  constructor(private userService: UserService){}
+  ngOnInit(): void {
+    this.userService.getUsers().subscribe((data)=>{
+      this.users=data;
+      this.updatePaginatedUser()
+    })
+    this.userService.getAnalytics().subscribe((data)=>{
+      this.totalUsers=data.totalUsers
+      this.totalBooks=data.totalBooks
+      this.totalOrders=data.totalOrders
+      this.totalRevenue=data.totalRevenue
+    })
+    
+  }
+
+  updatePaginatedUser(){
+    const start = (this.currentPage-1)*this.pageSize;
+    const end = start + this.pageSize;
+    this.paginatedUsers = this.users.slice(start,end)
+  }
+
+  nextPage(){
+    if (this.currentPage*this.pageSize < this.users.length) {
+      this.currentPage++;
+      this.updatePaginatedUser();
+    }
+  }
+  previousPage(){
+    if (this.currentPage>1) {
+      this.currentPage--;
+      this.updatePaginatedUser()
+    }
+  }
+
+
+
+
+}
+
+
+
+error--------------------------------
+<section class="d-flex align-items-center min-vh-100 py-5">
+    <div class="container py-5">
+        <div class="row align-items-center">
+            <div class="col-md-6 order-md-2">
+                <div class="lc-block">
+                    <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+                    <lottie-player src="https://assets9.lottiefiles.com/packages/lf20_kcsr6fcp.json"
+                        background="transparent" speed="1" loop="" autoplay=""></lottie-player>
+                </div>
+            </div>
+            <div class="col-md-6 text-center text-md-start ">
+                <div class="lc-block mb-3">
+                    <div editable="rich">
+                        <!-- <h1 class="fw-bold h4">PAGE NOT FOUND!<br></h1> -->
+                    </div>
+                </div>
+                <div class="lc-block mb-3">
+                    <div editable="rich">
+                        <h1 class="display-1 fw-bold text-muted">Error 404</h1>
+
+                    </div>
+                </div>
+                <div class="lc-block mb-5">
+                    <div editable="rich">
+                        <p class="rfs-11 fw-light"> The page you are looking for was moved, removed or might never
+                            existed.</p>
+                    </div>
+                </div>
+                <div class="lc-block">
+                    <a class="btn btn-secondary" [routerLink]='dynamicRouterLink' role="button">Back to homepage</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+-------------------
+import { Component, OnInit } from '@angular/core';
+import { Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+
+@Component({
+  selector: 'app-error',
+  templateUrl: './error.component.html',
+  styleUrls: ['./error.component.css']
+})
+export class ErrorComponent implements OnInit {
+
+  dynamicRouterLink: string = '/login'
+
+  constructor(){}
+
+  ngOnInit(): void {
+    const user: { id: string; name: string; role: string } = jwtDecode(localStorage.getItem('authToken'));
+    if (user && user.role === 'admin') {
+      this.dynamicRouterLink='/admin'
+      return;
+    }
+    else if (user && user.role === 'user') {
+      this.dynamicRouterLink='/user'
+      return;
+    }
+    else {
+      this.dynamicRouterLink='/login'
+    }
+  }
+
+
+}
+
+
+forgot password------------------------------
+<div class="container-fluid d-flex justify-content-center align-items-center min-vh-100 p-3"
+    style="background-color: whitesmoke">
+    <div class="row shadow-lg rounded overflow-auto bg-white" style="width: 75%; height: 80%;">
+
+        <div class="col-12 col-md-6 p-4 d-flex flex-column justify-content-center rounded">
+            <div class="text-center mb-1">
+                <img src="../../../assets/images/logo.png" alt="Logo" class="rounded-circle"
+                    style="width: 60px; height: 60px;">
+                <h3 class="my-2">Readify Market</h3>
+                <h4 class="text-muted">Forgot Password</h4>
+                <p>Enter your email to reset the password</p>
+            </div>
+
+            <form>
+                <div class="mb-1">
+                    <label for="email" class="form-label">Email*</label>
+                    <div class="d-flex gap-2" > 
+                        <input type="email" name="email" id="email" class="form-control w-75" placeholder="Email">
+                        <button type="button" id="verify" class="btn btn-success w-25">Verify</button>
+                    </div>
+                    <small>error</small>
+                </div>
+                <div class="mb-1">
+                    <label for="" class="form-label">New Password*</label>
+                    <input type="password" class="form-control" placeholder="Enter new password">
+                    <small>error</small>
+                </div>
+                <div class="mb-1">
+                    <label for="" class="form-label">Confirm New Password*</label>
+                    <input type="Password" id="confirmPassword" class="form-control" placeholder="Re-Enter new password">
+                    <small>error</small>
+                </div>
+                <button type="submit" class="btn btn-primary w-100">Reset Password</button>
+                <small>error</small>
+            </form>
+
+            <p class="text-center mt-3">
+                Don't have an account? <a href="#" class="text-primary">Login</a>
+            </p>
+        </div>
+
+        <div class="col-md-6 d-none d-md-block p-0">
+            <img src="../../../assets/images/forgotPassword.png" alt="Books" class="img-fluid h-100 w-100"
+                style="object-fit: contain;">
+        </div>
+
+
+    </div>
+</div>
+
+-----------------------------
+import { Component } from '@angular/core';
+
+@Component({
+  selector: 'app-forgot-password',
+  templateUrl: './forgot-password.component.html',
+  styleUrls: ['./forgot-password.component.css']
+})
+export class ForgotPasswordComponent {
+
+}
+
+
+
+Global view book---------------------------
+.bricolage-grotesque-Font {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+.cedarville-cursive-regular {
+    font-family: "Cedarville Cursive", cursive;
+    font-weight: 400;
+    font-style: normal;
+}
+
+
+.container-fluid {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+}
+
+.banner {
+    width: 100%;
+    max-height: 70vh;
+    overflow: hidden;
+}
+
+.navbar-brand:hover {
+    background-color: rgba(195, 175, 167, 0.3);
+}
+.nav-link{
+    font-size: 14px;
+    padding: 4px 8px;
+    border-radius: 4px
+}
+.nav-link:hover{
+    background-color: rgba(195, 175, 167, 0.2);
+}
+
+
+.BookIcon{
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+}
+
+
+----------------------------
+<mat-toolbar class="d-flex justify-content-between bricolage-grotesque-NavFont"
+    style="background-color: #1A1A1A; color: white;">
+    <div class="Branding">
+        <div class="d-flex align-items-center">
+            <a class="navbar-brand mb-0 h1" routerLink="/"><b>📚Readify Market</b></a>
+        </div>
+    </div>
+
+    <div class="Routing d-flex flex-row justify-content-between align-items-center gap-4">
+
+        <ul class="navbar-nav d-none d-lg-flex  
+            flex-row justify-content-center align-items-center gap-3">
+            <li class="nav-item"><a class="nav-link" routerLink="/viewBooks">View Books</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-3 me-2">
+            <button mat-raised-button color="warn" (click)="login()">login</button>
+        </div>
+    </div>
+</mat-toolbar>
+
+<div class="viewBooks container-fluid min-vh-80 d-flex flex-column p-3">
+    <div class="container-fluid rounded my-2 shadow-lg w-100">
+
+        <div class="heading my-4 bricolage-grotesque-Font">
+            <p class="display-4 text-center">
+                <mat-icon class="BookIcon" color="primary">menu_book</mat-icon> Books
+            </p>
+        </div>
+
+        <div class="d-flex justify-content-center mb-3">
+            <mat-form-field appearance="outline" style="width: 60%;">
+                <mat-label>Search books...</mat-label>
+                <input matInput [(ngModel)]="searchField" (input)="handleSearchChange()"
+                    placeholder="Enter title or author">
+                <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+        </div>
+
+        <div *ngIf="filteredBooks.length === 0" class="text-center text-muted min-vh-100 mb-3">
+            <h2 class="libertinus-sans-regular " >No books found.</h2>
+        </div>
+
+        <div class="row justify-content-center">
+            <div *ngFor="let book of paginatedBooks" class="col-auto mb-4 book-card" style="width: 220px;">
+                <div class="card h-100 p-1 shadow libertinus-sans-regular">
+                    <img class="img-thumbnail rounded" [src]="book.image" [alt]="book.title"
+                        style="height: 240px; width: 180px; object-fit: cover; margin: auto;">
+
+                    <div class="card-body text-center p-2">
+                        <h5 class="h6 card-title">{{ book.name }}</h5>
+                        <p class="mb-1 text-muted">Author: {{ book.author }}</p>
+                        <p class="mb-1 text-success">Price: ₹{{ book.price }}</p>
+                        <p [ngClass]="{
+                'text-danger': book.stock === 0,
+                'text-success': book.stock > 10,
+                'text-warning': book.stock > 0 && book.stock <= 10}">
+                            {{ getStockStatus(book.stock) }}
+                        </p>
+
+                        <div>
+                            <button class="w-100" mat-stroked-button color="primary"
+                                (click)="openReviewModal(book, reviewModal)">
+                                View Reviews
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-center my-2">
+            <button mat-raised-button color="primary" [disabled]="currentPage === 1" (click)="goToPreviousPage()">Previous</button>
+            <span class="mx-3 d-flex justify-content-center align-items-center " >Page {{ currentPage }} of {{ totalPages }}</span>
+            <button mat-raised-button color="primary" [disabled]="currentPage === totalPages" (click)="goToNextPage()">Next</button>
+        </div>
+    </div>
+</div>
+
+
+
+<ng-template #reviewModal>
+    <h2 mat-dialog-title class="bricolage-grotesque-Font" >
+        <span class="text-muted" >Reviews for</span> {{ selectedBook?.name }}
+        <button mat-icon-button class="float-end" (click)="closeModal()">
+            <mat-icon>close</mat-icon>
+        </button>
+    </h2>
+
+    <mat-dialog-content style="max-height: 60vh; overflow-y: auto;">
+        <div *ngIf="selectedBook?.reviews.length === 0" class="text-muted">
+            No reviews yet.
+        </div>
+
+        <div *ngFor="let review of selectedBook?.reviews" class="mb-3 p-2 border rounded">
+            <div class="d-flex justify-content-between">
+                <strong>{{ review.user }}</strong>
+                <span>⭐ {{ review.rating }}</span>
+            </div>
+            <p class="mb-1">{{ review.comment }}</p>
+            <small class="text-muted">{{ review.date }}</small>
+        </div>
+    </mat-dialog-content>
+</ng-template>
+-------------------------------
+import { Component, TemplateRef } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { Book } from 'src/app/models/book.model';
+import { Review } from 'src/app/models/review.model';
+import { AuthService } from 'src/app/services/auth.service';
+import { BookService } from 'src/app/services/book.service';
+import { ReviewService } from 'src/app/services/review.service';
+
+@Component({
+  selector: 'app-global-view-books',
+  templateUrl: './global-view-books.component.html',
+  styleUrls: ['./global-view-books.component.css']
+})
+export class GlobalViewBooksComponent {
+  isNotLoggedIn:boolean;
+
+  searchField: string = '';
+  books: Book[] = []
+  selectedBook: any = null;
+  filteredBooks: Book[] = [];
+  selectedBookReviews: Review[] = []
+  showReviewsForBookId: string | null = null;
+
+  currentPage: number = 1;
+  itemsPerPage: number = 5;
+
+  get paginatedBooks(): Book[] {
+    const start = (this.currentPage - 1) * this.itemsPerPage;
+    return this.filteredBooks.slice(start, start + this.itemsPerPage);
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.filteredBooks.length / this.itemsPerPage);
+  }
+
+  goToPreviousPage(): void {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+    }
+  }
+  goToNextPage(): void {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+    }
+  }
+
+  constructor(private dialog: MatDialog,
+    private bookService: BookService,
+    private reviewService: ReviewService,
+    private authService: AuthService,
+    private router: Router) { }
+
+  ngOnInit(): void {
+    this.isNotLoggedIn=!this.authService.isLoggedIn()
+    this.loadBooks()
+  }
+  loadBooks(): void {
+    this.bookService.getAllBooks().subscribe({
+      next: (data) => {
+        this.books = data;
+        this.filteredBooks = [...this.books]
+      },
+      error: (error) => {
+        console.log(error.message);
+      }
+    })
+  }
+
+  handleSearchChange() {
+    const query = this.searchField.toLowerCase();
+    this.filteredBooks = this.books.filter(book =>
+      book.name.toLowerCase().includes(query) || book.author.toLowerCase().includes(query)
+    );
+  }
+
+  getStockStatus(stock: number): string {
+    if (stock === 0) return 'Out of Stock';
+    if (stock > 10) return 'In Stock';
+    return 'Limited Stock';
+  }
+
+  generateQuantityOptions(stock: number): number[] {
+    return Array.from({ length: stock }, (_, i) => i + 1);
+  }
+
+  handleAddToCart(book: Book): void {
+    let quantity = (book as any).selectedQty; 
+    if (!quantity) {
+      alert('Please select quantity');
+      return;
+    }
+    if (quantity > book.stock) {
+      alert('Quantity exceeds available stock');
+      return;
+    }
+    alert(`added to the cart`);
+    (book as any).selectedQty=null;
+  }
+
+  openReviewModal(book: Book, templateRef: TemplateRef<any>): void {
+    this.reviewService.getReviewsByBookId(book._id!).subscribe({
+      next: (reviews) => {
+        this.selectedBook = {
+          ...book,
+          reviews: reviews.map(r => ({
+            user: r.userId?.name || 'Anonymous',
+            rating: r.rating,
+            comment: r.reviewText,
+            date: new Date(r.date).toDateString()
+          }))
+        };
+        this.dialog.open(templateRef, {
+          width: '500px',
+          maxHeight: '80vh'
+        });
+      },
+      error: () => {
+        this.selectedBook = {
+          ...book,
+          reviews: []
+        };
+        this.dialog.open(templateRef, {
+          width: '500px',
+          maxHeight: '80vh'
+        });
+      }
+    });
+  }
+  closeModal(): void {
+    this.dialog.closeAll();
+  }
+  login(){
+    this.router.navigate(['/login'])
+  }
+
+}
+
+
+
+
+
+home page
+.bricolage-grotesque-NavFont {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 700;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;
+}
+
+.cedarville-cursive-regular {
+    font-family: "Cedarville Cursive", cursive;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.home-page-text {
+    font-size: 20px;
+    background-color: rgba(195, 175, 167, 0.3);
+}
+
+.card-body {
+    background-color: rgba(195, 175, 167, 0.3);
+}
+
+.container-fluid {
+    width: 100%;
+    padding: 0;
+    margin: 0;
+}
+
+.banner {
+    width: 100%;
+    max-height: 70vh;
+    overflow: hidden;
+}
+
+img {
+    width: 100%;
+    object-fit: cover;
+    filter: brightness(0.5);
+}
+
+.navbar-brand:hover {
+    background-color: rgba(195, 175, 167, 0.3);
+}
+.nav-link{
+    font-size: 14px;
+    padding: 4px 8px;
+    border-radius: 4px
+}
+.nav-link:hover{
+    background-color: rgba(195, 175, 167, 0.2);
+}
+
+-------------------------------
+<mat-toolbar *ngIf="isNotLoggedIn" class="d-flex justify-content-between bricolage-grotesque-NavFont"
+    style="background-color: #1A1A1A; color: white;">
+    <div class="Branding">
+        <div class="d-flex align-items-center">
+            <a class="navbar-brand mb-0 h1" routerLink="/"><b>📚Readify Market</b></a>
+        </div>
+    </div>
+
+    <div class="Routing d-flex flex-row justify-content-between align-items-center gap-4">
+
+        <ul class="navbar-nav d-none d-lg-flex  
+            flex-row justify-content-center align-items-center gap-3">
+            <li class="nav-item"><a class="nav-link" routerLink="/viewBooks">View Books</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-3 me-2">
+            <button mat-raised-button color="primary" (click)="login()">login</button>
+        </div>
+    </div>
+</mat-toolbar>
+<div class="home container-fluid min-vh-80 d-flex flex-column p-3">
+    <div class="shadow-lg rounded">
+
+        <div class="container-fluid text-white vh-30">
+            <div class="banner position-relative p-2">
+                <img src="../../../assets/images/readifycover.png" class="rounded" alt="home_page_banner">
+                <div
+                    class="d-flex flex-column justify-content-center align-items-center gap-2 position-absolute top-50 start-50 translate-middle">
+                    <div class="title-container p-2 rounded" style="background-color: rgba(0, 0, 0, 0.25);">
+                        <p class="display-6 fw-bold text-white text-center opacity-100 bricolage-grotesque-NavFont ">Readify Market 📚</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+        <div class="p-2 pt-0 ">
+            <p class="home-page-text cedarville-cursive-regular text-center py-5 px-3 mb-0">Welcome to <b>Readify Market</b> your
+                one stop
+                destination for premium books across.
+                Explore a wide range of Fiction, Non-fiction, Science, Comics, Romance, Thriller, Fantasy , and
+                Children's
+                books.
+                Whether you're a casual reader or book enthusiast,
+                find your next favorite here.
+                Start exploring today and enrich your reading journey!</p>
+        </div>
+    </div>
+</div>
+<footer class="footer bg-dark text-light pt-5 pb-3 bricolage-grotesque-NavFont">
+    <div class="container">
+        <div class="row text-center text-md-start">
+            <div class="col-md-6 mb-4">
+                <h4 class="fw-bold text-white">About Readify</h4>
+                <p>
+                    Readify Market is your go-to platform for discovering and purchasing quality books online. We bring
+                    stories closer to every reader, offering diverse genres and seamless browsing.
+                </p>
+            </div>
+
+            <div class="col-md-6 mb-4">
+                <h4 class="fw-bold text-white">Contact Us</h4>
+                <p><strong>Phone:</strong> +91 8109288418</p>
+                <p><strong>Email:</strong> support@readify.com</p>
+                <p><strong>Address:</strong> ABC Road, Gwalior M.P., IN</p>
+            </div>
+        </div>
+        <hr class="bg-secondary" />
+        <p class="text-center mb-0 cedarville-cursive-regular">&copy; 2025 Readify Market. All Rights Reserved.</p>
+    </div>
+</footer>
+-----------------------------
+import { Component, OnInit, SimpleChanges } from '@angular/core';
+import { Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+import { AuthService } from 'src/app/services/auth.service';
+
+@Component({
+  selector: 'app-home-page',
+  templateUrl: './home-page.component.html',
+  styleUrls: ['./home-page.component.css']
+})
+export class HomePageComponent implements OnInit {
+  constructor(private authService: AuthService, private router: Router) { }
+  isNotLoggedIn: boolean;
+
+  ngOnInit(): void {
+    this.isNotLoggedIn = !this.authService.isLoggedIn()
+    if (!this.isNotLoggedIn) {
+      const user: { id: string; name: string; role: string } = jwtDecode(localStorage.getItem('authToken'));
+      if (user && user.role === 'admin') {
+        this.router.navigate(['/admin'])
+        return;
+      }
+      else if (user && user.role === 'user') {
+        this.router.navigate(['/user']);
+        return;
+      }
+    }
+  }
+  ngOnChanges(changes: SimpleChanges): void {
+    this.isNotLoggedIn = !this.authService.isLoggedIn()
+  }
+  login() {
+    this.router.navigate(['/login'])
+  }
+
+}
+
+
+login---------------------------
+.bricolage-grotesque-NavFont {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 700;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+  }
+  
+  .libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+  }
+  
+  .libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+  }
+
+---------------------------
+<div class="container-fluid d-flex justify-content-center align-items-center min-vh-100 p-3"
+    style="background-color: whitesmoke">
+    <div class="row shadow-lg rounded overflow-auto bg-white" style="width: 80%; height: 95vh;">
+
+        <div class="col-md-6 d-none d-md-block p-0">
+            <img src="../../../assets/images/readifycover.png" alt="Books" class="img-fluid h-100 w-100"
+                style="object-fit: cover;">
+        </div>
+
+        <div class="col-12 col-md-6 p-4 d-flex flex-column justify-content-center rounded">
+            <div class="text-center mb-1">
+                <img src="../../../assets/images/logo.png" alt="Logo" class="rounded-circle"
+                    style="width: 60px; height: 60px;">
+                <p class="my-2 h2 bricolage-grotesque-NavFont">Readify Market</p>
+                <p class="text-muted libertinus-sans-regular">Login</p>
+            </div>
+
+            <form [formGroup]="loginForm" (ngSubmit)="handleLogin()"  >
+
+                <div class="mb-3">
+                    <mat-form-field appearance="outline" class="w-100">
+                        <mat-label>Email</mat-label>
+                        <input matInput placeholder="Enter your email" type="email" placeholder="Email" formControlName='email'>
+                        <mat-hint>Example@gmail.com</mat-hint>
+                    </mat-form-field>
+                    <mat-hint class="text-end" >
+                        <mat-error class="text-danger" *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.errors?.required">Email is required</mat-error>
+                        <mat-error class="text-danger" *ngIf="loginForm.get('email')?.touched && loginForm.get('email')?.errors?.email">Email is Invalid</mat-error>
+                    </mat-hint>
+                </div>
+                <div class="mb-3">
+                    <mat-form-field appearance="outline" class="w-100">
+                        <mat-label>Password</mat-label>
+                        <input matInput placeholder="Enter your password" type="password" placeholder="Password" formControlName='password'>
+                    </mat-form-field>
+                    <mat-hint class="text-end" >
+                        <mat-error class="text-danger" *ngIf="loginForm.get('password')?.touched && loginForm.get('password')?.errors?.required">Password is required</mat-error>
+                    </mat-hint>
+                </div>
+                <button type="submit" class="btn btn-primary w-100" [disabled]="loginForm.invalid || isLoading" >Login</button>
+            </form>
+
+            <p class="text-center mt-3">
+                Don't have an account? <a routerLink="/signup" class="text-primary">SignUp</a>
+            </p>
+        </div>
+
+    </div>
+</div>
+<div *ngIf="isLoading"  class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-white bg-opacity-75" style="z-index: 1050;">
+    <mat-progress-spinner mode="indeterminate" diameter="60" color="primary" ></mat-progress-spinner>
+</div>
+
+-------------------------
+import { Component, OnInit } from '@angular/core';
+import { FormBuilder, FormGroup, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+import { ToastrService } from 'ngx-toastr';
+import { AuthService } from 'src/app/services/auth.service';
+
+@Component({
+  selector: 'app-login',
+  templateUrl: './login.component.html',
+  styleUrls: ['./login.component.css']
+})
+export class LoginComponent implements OnInit {
+
+  loginForm!: FormGroup
+
+  isSubmitted: boolean = false
+  isLoading: boolean = false
+
+  constructor(private fb: FormBuilder,
+    private authService: AuthService,
+    private toastr: ToastrService,
+    private router: Router) { }
+
+  ngOnInit(): void {
+    this.loginForm = this.fb.group({
+      email: ['', [Validators.required, Validators.email]],
+      password: ['', Validators.required]
+    })
+  }
+
+  handleLogin() {
+    this.isSubmitted = !this.isSubmitted
+    if (this.isSubmitted) {
+      this.isLoading = true
+      const loginPayload = this.loginForm.value
+
+      this.authService.login(loginPayload).subscribe((res) => {
+        this.toastr.success('Login Successful', res.message, { timeOut: 2500 })
+        setTimeout(() => {
+          this.isLoading = false;
+
+          if (res.token) {
+            const decoded: { id: any, name: string, role: string } = jwtDecode(res.token);
+            if (decoded.role === 'user') {
+              this.router.navigate(['/user']);
+            } else if (decoded.role === 'admin') {
+              this.router.navigate(['/admin']);
+            } else {
+              this.toastr.error('Unknown role', 'Login Failed')
+            }
+          } else {
+            this.toastr.error('Error', 'Unknown role');
+          }
+        }, 2500);
+      },
+        (error) => {
+          this.isLoading = false;
+
+          if (error.status === 404) {
+            this.toastr.error(error.error.message, 'Login Failed')
+          }
+          else {
+            this.toastr.error('Login failed', 'Error')
+          }
+        })
+    }
+    this.loginForm.reset()
+  }
+
+}  
+
+
+My Order----------------------------
+
+.bricolage-grotesque-Font {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-optical-sizing: auto;
+  /* weight value should be b/w 200-800*/
+  font-weight: 400;
+  font-style: normal;
+  font-variation-settings:
+      "wdth" 100;  
+} 
+
+.libertinus-sans-regular {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.libertinus-sans-bold {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 400;
+  font-style: italic;
+}
+
+mat-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.1);
+}
+button {
+  width: 30%;
+}
+img {
+  border-radius: 4px;
+}
+
+::ng-deep .read-only-stepper .mat-step-header .mat-step-icon .mat-icon {
+  pointer-events: none !important; 
+  cursor: default !important;
+}
+
+.read-only-stepper .mat-step-header:focus{
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+.read-only-stepper .mat-step-header .mat-step-icon {
+  background-color: #673AB7; /* Purple for completed steps */
+  color: white;
+  font-weight: bold;
+}
+
+-----------------------
+<div class="container-fluid min-vh-100 d-flex flex-column p-3">
+  <div class="container-fluid shadow min-vh-100">
+
+    <div class="heading">
+      <p class="display-5 text-center my-4 bricolage-grotesque-Font">My Orders</p>
+    </div>
+
+    <mat-divider></mat-divider>
+
+    <div *ngIf="orders.length === 0" class="text-center text-muted min-vh-100 mb-3">
+      <h2 class="libertinus-sans-regular ">No orders found.</h2>
+    </div>
+
+
+    <!-- Orders List -->
+    <div *ngFor="let order of orders" class="mb-3 shadow libertinus-sans-regular rounded p-4"
+      style="border: solid 4px rgba(103, 58, 183, 0.3);">
+      <mat-card class="p-3">
+        <p class="mb-2 text-center libertinus-sans-bold" style="font-size: 22px;">
+          Order ID: {{ order._id }}
+        </p>
+
+        <div class="d-flex align-items-center border border-light text-light rounded-pill px-3"
+          style="background-color: rgba(103, 58, 183, 0.4); height: 34px;">
+          <p class="mb-2 bricolage-grotesque-Font fw-bold" style="font-size: 16px;">
+            Status: {{ order.orderStatus }}
+          </p>
+        </div>
+
+        <div class="row mt-2">
+          <div class="col-md-4">
+            <p><b>Date:</b> {{ order.orderDate | date:'mediumDate' }}</p>
+            <p><b>Total Amount:</b> {{ order.totalAmount | currency }}</p>
+          </div>
+          <div class="col-md-5">
+            <!-- Display more details -->
+            <p><b>Shipping Address:</b> {{ order.shippingAddress }}</p>
+          </div>
+          <div class="col-md-3">
+            <div class="d-flex flex-column gap-2">
+              <button class="w-100" mat-raised-button color="primary" (click)="openTrackModal(order)">Track
+                Order</button>
+              <button class="w-100" mat-raised-button color="accent" (click)="openItemsModal(order)">View Items</button>
+              <button class="w-100" mat-raised-button color="warn" *ngIf="order.orderStatus === 'Pending'"
+                (click)="confirmCancel(order)">
+                Cancel Order
+              </button>
+            </div>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+
+    <!-- Track Order Modal -->
+    <ng-template #trackModal>
+      <div class="ItemModal-header d-flex justify-content-between align-items-center">
+        <h2 mat-dialog-title>Track Order</h2>
+        <button mat-icon-button (click)="closeModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <mat-dialog-content>
+        <mat-horizontal-stepper [selectedIndex]="getStepIndex(selectedOrder?.orderStatus)" [linear]="true"
+          [disableRipple]="true" class="read-only-stepper">
+          <mat-step [editable]="false" label="Pending" [completed]="getStepIndex(selectedOrder?.orderStatus) >= 0"></mat-step>
+          <mat-step [editable]="false" label="Order Placed" [completed]="getStepIndex(selectedOrder?.orderStatus) >= 1"></mat-step>
+          <mat-step [editable]="false" label="Dispatched" [completed]="getStepIndex(selectedOrder?.orderStatus) >= 2"></mat-step>
+          <mat-step [editable]="false" label="OutForDelivery" [completed]="getStepIndex(selectedOrder?.orderStatus) >= 3"></mat-step>
+          <mat-step [editable]="false" label="Delivered" [completed]="getStepIndex(selectedOrder?.orderStatus) >= 4"></mat-step>
+        </mat-horizontal-stepper>
+      </mat-dialog-content>
+    </ng-template>
+
+    <ng-template #itemsModal>
+      <div class="ItemModal-header d-flex justify-content-between align-items-center">
+        <h2 mat-dialog-title>Order Items</h2>
+        <button mat-icon-button (click)="closeModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <mat-dialog-content>
+        <mat-list class="shadow-sm m-2 p-2 rounded">
+          <mat-list-item *ngFor="let book of selectedOrder?.orderItems"
+            class="my-2 shadow-sm rounded libertinus-sans-regular"
+            style="background-color: rgba(180, 122, 200, 0.4); height: auto; width: 100%;">
+            <div class="d-flex justify-content-between w-100 align-items-center">
+              <div class="d-flex mt-3">
+                <img [src]="book.orderImage" alt="Product" class="img-thumbnail" style="width:80px;">
+                <div class="ms-2">
+                  <h4 class="libertinus-sans-regular">{{ book.orderName }}</h4>
+                  <p>Qty: {{ book.orderQuantity }}</p>
+                </div>
+              </div>
+            </div>
+          </mat-list-item>
+        </mat-list>
+      </mat-dialog-content>
+    </ng-template>
+
+    <!-- Cancel Confirmation Modal -->
+    <ng-template #cancelModal>
+      <div class="ItemModal-header d-flex justify-content-between align-items-center">
+        <h2 mat-dialog-title>Cancel Order</h2>
+        <button mat-icon-button (click)="closeModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <mat-dialog-content>
+        <p>Are you sure you want to cancel this order?</p>
+      </mat-dialog-content>
+      <mat-dialog-actions align="end">
+        <button mat-button (click)="closeModal()">No</button>
+        <button mat-raised-button color="warn" (click)="handleConfirmDelete()">Yes, Cancel</button>
+      </mat-dialog-actions>
+    </ng-template>
+
+  </div>
+</div>
+------------------------
+
+import { Component, TemplateRef, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { jwtDecode } from 'jwt-decode';
+import { ToastrService } from 'ngx-toastr';
+import { OrderService } from 'src/app/services/order.service';
+
+@Component({
+  selector: 'app-myorder',
+  templateUrl: './myorder.component.html',
+  styleUrls: ['./myorder.component.css']
+})
+export class MyorderComponent {
+
+  orders: any[] = [];
+  selectedOrder: any = null;
+
+  @ViewChild('trackModal') trackModal!: TemplateRef<any>;
+  @ViewChild('itemsModal') itemsModal!: TemplateRef<any>;
+  @ViewChild('cancelModal') cancelModal!: TemplateRef<any>;
+
+  constructor(private dialog: MatDialog, private orderService: OrderService,private toastr: ToastrService) {}
+
+  ngOnInit(): void {
+    this.loadOrders();
+  }
+
+  loadOrders() {
+    const decoded: { id: any, name: string, role: string } = jwtDecode(localStorage.getItem('authToken'));
+    this.orderService.getOrdersByUserId(decoded.id).subscribe({
+      next: (data) => {
+        this.orders = data
+        console.log(data);
+      },
+      error: (err) => console.error('Error fetching orders:', err)
+    });
+  }
+
+  openTrackModal(order: any) {
+    this.selectedOrder = order;
+    this.dialog.open(this.trackModal, { width: '940px', panelClass: 'custom-dialog-container' });
+  }
+
+  openItemsModal(order: any) {
+    this.selectedOrder = order;
+    this.dialog.open(this.itemsModal, { width: '600px', panelClass: 'custom-dialog-container' });
+  }
+
+  confirmCancel(order: any) {
+    this.selectedOrder = order;
+    this.dialog.open(this.cancelModal, { width: '400px', panelClass: 'custom-dialog-container' });
+  }
+
+  handleConfirmDelete() {
+    this.orderService.deleteOrder(this.selectedOrder._id).subscribe({
+      next: () => {
+        this.orders = this.orders.filter(o => o._id !== this.selectedOrder._id);
+        this.dialog.closeAll();
+        this.toastr.success('Order Canceled Successfully!')
+      },
+      error: (err) => this.toastr.error('Try Again', 'Something went wrong')
+    });
+  }
+
+  closeModal() {
+    this.dialog.closeAll();
+  }
+
+  steps = ['Pending', 'Order Placed', 'Dispatched', 'OutForDelivery', 'Delivered'];
+  
+  getStepIndex(status: string): number {
+    return this.steps.indexOf(status);
+  }
+}
+
+
+MyReview------------------------
+.bricolage-grotesque-Font {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    display: none;
+    justify-content: center;
+    align-items: center;
+}
+
+.modal-dialog {
+    max-width: 400px;
+}
+
+.stars{
+    font-size: 30px;
+}
+
+-----------------------
+<div class="reviews container-fluid min-vh-100 d-flex flex-column p-3">
+    <div class="shadow-lg p-4 rounded min-vh-100">
+
+        <div class="heading">
+            <p class="display-4 text-center my-4 bricolage-grotesque-Font">My Thoughts</p>
+        </div>
+
+        <mat-divider></mat-divider>
+
+        <div class="d-flex justify-content-center my-3">
+            <input type="text" class="form-control w-50" placeholder="Search reviews by book name..." [(ngModel)]="searchText"
+                (ngModelChange)="applyFilters()">
+        </div>
+
+        <div class="row">
+            <div *ngFor="let review of reviews; let i=index" class="card mb-3 shadow-sm col-md-6">
+                <div class="card-body">
+                    <div class="container user-reviews" style="width: auto;">
+                        <h2 class="card-title bricolage-grotesque-Font">{{ review.bookId.name }}</h2>
+                        <h4>
+                            <span class="text-warning stars">{{review.rating}}★</span>
+                        </h4>
+                        <p class="text-muted mb-1">Date: {{ review.date | date:'medium' }}</p>
+                        <h3 class="bricolage-grotesque-Font mt-1">{{ review.reviewText }}</h3>
+                        <div class="d-flex justify-content-between">
+                            <button mat-raised-button color="primary" class="w-50" (click)="openBookModal(review)">View
+                                Book</button>
+                            <button mat-raised-button color="warn" class="w-50" (click)="openDeleteModal(review)">Delete
+                                Review</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="bookModal" class="modal" tabindex="-1" style="display:none;">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title">Book Details</h5>
+                        <button type="button" class="btn-close" (click)="closeModal()"></button>
+                    </div>
+                    <div class="modal-body text-center" *ngIf="selectedBook">
+                        <img [src]="selectedBook.image" alt="{{selectedBook.name}}" class="img-fluid mb-3"
+                            style="max-height:150px;">
+                        <p><strong>Title:</strong> {{selectedBook.name}}</p>
+                        <p><strong>Author:</strong> {{selectedBook.author}}</p>
+                        <p><strong>Price:</strong> ₹{{selectedBook.price}}</p>
+                        <p><strong>Category:</strong> {{selectedBook.category}}</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+    </div>
+</div>
+<ng-template #deleteConfirm>
+    <h2 mat-dialog-title>Confirm Delete</h2>
+    <mat-dialog-content>
+        <p>Are you sure you want to delete this review?</p>
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+        <button mat-button (click)="closeDeleteModal()">Cancel</button>
+        <button mat-raised-button color="warn" (click)="deleteReview()">Delete</button>
+    </mat-dialog-actions>
+</ng-template>
+-------------------------------------
+
+import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+import { ToastrService } from 'ngx-toastr';
+import { ReviewService } from 'src/app/services/review.service';
+
+@Component({
+  selector: 'app-myreview',
+  templateUrl: './myreview.component.html',
+  styleUrls: ['./myreview.component.css']
+})
+export class MyreviewComponent implements OnInit {
+
+  reviews = [];
+  originalReviews =[]
+  searchText:string = ''
+  selectedBook: any = null;
+  reviewToDelete: any = null;
+
+  constructor(private reviewService: ReviewService,
+    private router: Router,
+    private dialog: MatDialog,
+    private toastr: ToastrService){}
+
+  ngOnInit(): void {
+    const decoded: { id: any, name: string, role: string } = jwtDecode(localStorage.getItem('authToken'));
+    this.reviewService.getReviewsByUserId(decoded.id).subscribe((data)=>{
+      this.reviews=data;
+      this.originalReviews=data;
+      console.log(this.reviews);
+    })
+  }
+
+  loadReviws():void{
+    const decoded: { id: any, name: string, role: string } = jwtDecode(localStorage.getItem('authToken'));
+    this.reviewService.getReviewsByUserId(decoded.id).subscribe((data)=>{
+      this.reviews=data;
+      this.originalReviews=data;
+    })
+  }
+
+  openBookModal(review: any) {
+    this.selectedBook = review.bookId;
+    const modal = document.getElementById('bookModal');
+    if (modal) {
+      modal.style.display = 'block';
+    }
+  }
+  closeModal(){
+    const modal = document.getElementById('bookModal');
+    if (modal) {
+      modal.style.display = 'none';
+    }
+    this.selectedBook = null;
+  }
+
+  @ViewChild('deleteConfirm') deleteConfirm! : TemplateRef<any>;
+
+  openDeleteModal(review: any) {
+    this.reviewToDelete = review;
+    this.dialog.open(this.deleteConfirm)
+  }
+
+  closeDeleteModal() {
+    this.dialog.closeAll()
+    this.reviewToDelete = null;
+  }
+  deleteReview() {
+    this.reviewService.deleteReview(this.reviewToDelete._id).subscribe((data)=>{
+      this.toastr.success('Review deleted successfully')
+      this.loadReviws()
+      console.log('Review deleted successfully', data);
+    },(error)=>{
+      this.toastr.error('Error Occured')
+      console.log('Review deleted not successfully');
+    })
+    this.dialog.closeAll()
+
+  }
+
+  applyFilters(){
+    const lowerSearch = this.searchText.toLowerCase();
+    this.reviews = this.originalReviews.filter(review=>review.bookId.name.toLowerCase().includes(lowerSearch))
+  }
+
+
+}
+
+
+
+
+OrderPLaced-----------------------------
+.bricolage-grotesque-Font {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-optical-sizing: auto;
+  /* weight value should be b/w 200-800*/
+  font-weight: 400;
+  font-style: normal;
+  font-variation-settings:
+      "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.libertinus-sans-bold {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 400;
+  font-style: italic;
+}
+
+mat-card {
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+}
+button {
+  width: 48%;
+}
+
+.custom-dialog-container .mat-dialog-container {
+  padding: 20px;
+  border-radius: 8px;
+}
+.img-fluid {
+  max-width: 100%;
+  height: auto;
+}
+.ItemModal-header {
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 4px;
+}
+/* .ProfileModal-header {
+  border-bottom: 1px solid #ddd;
+  margin-bottom: 10px;
+} */
+
+
+------------------------------
+<div class="viewBooks container-fluid min-vh-100 d-flex flex-column p-3">
+
+  <div class="container-fluid shadow min-vh-100">
+
+    <div class="heading">
+      <p class="display-5 text-center my-4 bricolage-grotesque-Font">Orders Placed</p>
+    </div>
+
+    <div class="d-flex justify-content-between mb-3">
+      <mat-form-field appearance="outline" class="flex-grow-1 me-2">
+        <mat-label>Search Orders</mat-label>
+        <input matInput placeholder="Search by Order ID or Username" [(ngModel)]="searchTerm"
+          (input)="applyPagination()">
+      </mat-form-field>
+
+      <mat-form-field appearance="outline" class="w-auto">
+        <mat-label>Sort by Date</mat-label>
+        <mat-select [(value)]="sortOrder" (selectionChange)="sortOrders()">
+          <mat-option value="asc">Ascending</mat-option>
+          <mat-option value="desc">Descending</mat-option>
+        </mat-select>
+      </mat-form-field>
+    </div>
+
+    <div *ngFor="let order of paginatedOrders" class="mb-3 shadow libertinus-sans-regular rounded p-4" style="border: solid 4px rgba(103, 58, 183, 0.3);">
+      <mat-card class="p-3">
+        <p class="mb-2 text-center libertinus-sans-bold" style="font-size: 22px;">Order ID: {{ order._id }}</p>
+        <div class="d-flex align-items-center border border-light text-light rounded-pill px-3"
+        style="background-color: rgba(103, 58, 183, 0.4);; height: 34px;">
+        <!-- style="background-color: #2A3439; height: 30px;"> -->
+          <p class="mb-2 text-left bricolage-grotesque-Font fw-bold" style="font-size: 16px;">{{ order.user.name }}</p>
+        </div>
+        <div class="row mt-2">
+          <div class="col-md-4">
+            <p><b>Date:</b> {{ order.orderDate | date:'mediumDate' }}</p>
+            <p><b>Total Amount:</b> {{ order.totalAmount | currency }}</p>
+          </div>
+          <div class="col-md-5">
+            <p>Order Status: <strong>{{ order.orderStatus }}</strong></p>
+            <p>Shipping Address: {{ order.shippingAddress }}</p>
+          </div>
+
+          <div class="col-md-3">
+
+            <mat-form-field appearance="outline" class="w-100 mb-3">
+              <mat-label>Update Order Status</mat-label>
+              <mat-select [(value)]="order.orderStatus" (selectionChange)="updateOrderStatus(order)">
+                <mat-option value="Pending">Pending</mat-option>
+                <mat-option value="Order Placed">Order Placed</mat-option>
+                <mat-option value="Dispatched">Dispatched</mat-option>
+                <mat-option value="OutForDelivery">OutForDelivery</mat-option>
+                <mat-option value="Delivered">Delivered</mat-option>
+              </mat-select>
+            </mat-form-field>
+
+            <div class="d-flex justify-content-between">
+              <button mat-raised-button color="primary" (click)="openItemsModal(order)">View Items</button>
+              <button mat-raised-button color="warn" (click)="openProfileModal(order.user)">View Profile</button>
+            </div>
+          </div>
+        </div>
+      </mat-card>
+    </div>
+
+    <div class="d-flex flex-row justify-content-center align-items-center my-2">
+    
+    <div class="d-flex flex-row justify-content-center align-items-center gap-3 my-3 w-50">
+      <button class="w-25" mat-stroked-button color="primary" (click)="prevPage()" [disabled]="currentPage === 1">
+        Previous
+      </button>
+      <span class="fw-bold text-center" style="display: inline-block;" >Page {{ currentPage }} of {{ totalPages }}</span>
+      <button class="w-25" mat-stroked-button color="primary" (click)="nextPage()" [disabled]="currentPage === totalPages">
+        Next
+      </button>
+    </div>
+
+  </div>
+
+    <ng-template #itemsModal class="rounded">
+      <div class="ItemModal-header d-flex justify-content-between align-items-center">
+        <h2 mat-dialog-title>Order Items</h2>
+        <button mat-icon-button (click)="closeModal()"><mat-icon>close</mat-icon></button>
+      </div>
+      <mat-dialog-content>
+        <div class="row text-center">
+          <div class="col-md-4 mb-3">
+            <img [src]="selectedOrder.orderItems[0].orderImage" alt="{{selectedOrder.orderItems[0].orderName}}"
+              class="img-fluid" style="max-height:150px;">
+          </div>
+
+          <div class="col-md-8 text-start">
+            <p><strong>Title:</strong> {{selectedOrder.orderItems[0].orderName}}</p>
+            <p><strong>Quantity:</strong> {{selectedOrder.orderItems[0].orderQuantity}}</p>
+            <p><strong>Total Amount:</strong> ₹{{selectedOrder.totalAmount}}</p>
+            <p><strong>Status:</strong> {{selectedOrder.orderStatus}}</p>
+          </div>
+        </div>
+      </mat-dialog-content>
+    </ng-template>
+
+    <ng-template #profileModal class="rounded">
+      <div class="ProfileModal-header d-flex justify-content-between align-items-center">
+        <h2 mat-dialog-title>User Profile</h2>
+        <button mat-icon-button (click)="closeModal()">
+          <mat-icon>close</mat-icon>
+        </button>
+      </div>
+      <mat-dialog-content>
+        <div class="text-start">
+          <p><strong>Username:</strong> {{selectedUser.name}}</p>
+          <p><strong>Email:</strong> {{selectedUser.email}}</p>
+          <p><strong>Mobile:</strong> {{selectedUser.phoneNo}}</p>
+        </div>
+      </mat-dialog-content>
+    </ng-template>
+
+  </div>
+</div>
+-------------------------------------
+import { Component, TemplateRef, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { OrderService } from 'src/app/services/order.service';
+
+@Component({
+  selector: 'app-orderplaced',
+  templateUrl: './orderplaced.component.html',
+  styleUrls: ['./orderplaced.component.css']
+})
+export class OrderplacedComponent {
+
+  orders: any[] = [];
+  paginatedOrders: any[] = [];
+  searchTerm = '';
+  sortOrder: 'asc' | 'desc' = 'asc';
+  currentPage = 1;
+  pageSize = 3;
+  totalPages = 1;
+
+  selectedOrder: any = null;
+  selectedUser: any = null;
+
+  @ViewChild('itemsModal') itemsModal!: TemplateRef<any>;
+  @ViewChild('profileModal') profileModal!: TemplateRef<any>;
+
+  constructor(private dialog: MatDialog, private orderService: OrderService) {} 
+
+  ngOnInit(): void {
+    this.loadOrders(); 
+  }
+
+  loadOrders() {
+    this.orderService.getOrders().subscribe({
+      next: (data) => {
+        this.orders = data;
+        console.log(data);
+        this.applyPagination();
+      },
+      error: (err) => console.error('Error fetching orders:', err)
+    });
+  }
+
+  get filteredOrders() {
+    return this.orders.filter(order =>
+      order._id.toLowerCase().includes(this.searchTerm.toLowerCase()) ||
+      order.user.name.toLowerCase().includes(this.searchTerm.toLowerCase()) 
+    );
+  }
+
+  sortOrders() {
+    this.orders.sort((a, b) => {
+      const dateA = new Date(a.orderDate).getTime();
+      const dateB = new Date(b.orderDate).getTime();
+      return this.sortOrder === 'asc' ? dateA - dateB : dateB - dateA;
+    });
+    this.applyPagination();
+  }
+
+  applyPagination() {
+    this.totalPages = Math.ceil(this.filteredOrders.length / this.pageSize);
+    const start = (this.currentPage - 1) * this.pageSize;
+    const end = start + this.pageSize;
+    this.paginatedOrders = this.filteredOrders.slice(start, end);
+  }
+
+  nextPage() {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+      this.applyPagination();
+    }
+  }
+
+  prevPage() {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+      this.applyPagination();
+    }
+  }
+
+  updateOrderStatus(order: any) {
+    this.orderService.updateOrderStatus(order._id, order.orderStatus).subscribe({
+      next: () => console.log('Order status updated successfully'),
+      error: (err) => console.error('Error updating status:', err)
+    });
+  }
+
+  openItemsModal(order: any) {
+    this.selectedOrder = order;
+    this.dialog.open(this.itemsModal, {
+      width: '500px',
+      panelClass: 'custom-dialog-container'
+    });
+  }
+
+  closeModal() {
+    this.dialog.closeAll();
+  }
+
+  openProfileModal(user: any) {
+    this.selectedUser = user;
+    this.dialog.open(this.profileModal, {
+      width: '400px',
+      panelClass: 'custom-dialog-container'
+    });
+  }
+}
+
+
+Review-----------------------------
+.review-container{
+background-image: url('https://tinyurl.com/2adswwkr');
+}
+.bricolage-grotesque-Font {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+.selected{
+    transform: scale(1.2);
+    border-bottom: 2px solid green;
+}
+---------------------------------------
+<div class="review-container bg-light d-flex justify-content-center align-items-center min-vh-100 p-3">
+
+  <div class="card w-100 d-flex flex-row  justify-content-center align-items-center shadow-lg" style="max-width: 750px;">
+
+    <div *ngFor="let book of books" class="bricolage-grotesque-Font" > 
+      <!-- card -->
+      <div class="card h-100 p-1" style="width: 200px;">
+        <div style="display: flex; justify-content: center;">
+          <img class="img-thumbnail rounded" [src]="book.image" [alt]="book.name"
+            style="height: 240px; width: 180px; object-fit: cover;">
+        </div>
+        <div class="card-body text-center p-1">
+          <h5 class="h6 card-title">{{book.name}}</h5>
+          <p class="mb-1"><strong>Author:</strong> {{book.author}}</p>
+          <p class="mb-1 text-success"><strong>Price:</strong> ₹{{book.price}}</p>
+          <p class="mb-1" [ngClass]="{'text-danger': book.stock < 10}">
+            <strong>Stock:</strong> {{book.stock}}
+          </p>
+          <p class="mb-1"><strong>Category:</strong> {{book.category}}</p>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body text-center">
+      <h2 class="mb-3 libertinus-sans-bold">Share Your Thoughts</h2>
+      <form id="reviewForm" class="bricolage-grotesque-Font" >
+        <div class="mb-3">
+          <textarea class="form-control" name="reviewText"  rows="4" placeholder="Write your review here..."
+          [(ngModel)]="reviewText" required></textarea>
+        </div>
+        <div class="d-flex justify-content-center gap-2 mb-3 fs-3">
+          <span *ngFor="let emoji of emojis" role="button"
+            (click)="setRating(emoji.value)"
+            [class.selected]="emoji.value === rating">
+              {{ emoji.icon }}
+          </span>
+        </div>
+        <button type="button" (click)="submitReview()"   class="btn btn-success w-100 d-flex align-items-center justify-content-center gap-2 mb-1">
+          <span class="material-icons">send</span> Submit Review
+        </button>
+        <button type="button" routerLink="/user/viewBooks" class="btn btn-danger w-100 d-flex align-items-center justify-content-center gap-2 mt-1" >
+          <span class="material-icons">cancel_schedule_send</span>Go Back
+        </button>
+        <div id="message" class="mt-3"></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+--------------------------------------------
+import { Component, OnInit } from '@angular/core';
+import { ActivatedRoute, Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+import { ToastrService } from 'ngx-toastr';
+import { Book } from 'src/app/models/book.model';
+import { Review } from 'src/app/models/review.model';
+import { BookService } from 'src/app/services/book.service';
+import { ReviewService } from 'src/app/services/review.service';
+
+@Component({
+  selector: 'app-review',
+  templateUrl: './review.component.html',
+  styleUrls: ['./review.component.css']
+})
+export class ReviewComponent implements OnInit {
+
+  books: Book[] = []
+  reviewBookId: string;
+  reviewText: string = '';
+  rating: number = 0;
+
+  emojis = [
+    { value: 1, icon: '😡' },
+    { value: 2, icon: '😕' },
+    { value: 3, icon: '😐' },
+    { value: 4, icon: '😊' },
+    { value: 5, icon: '😍' }
+  ]
+
+  constructor(private bookService: BookService,
+    private reviewService: ReviewService,
+    private route: ActivatedRoute,
+    private router: Router,
+    private toastr: ToastrService) { }
+
+
+  ngOnInit(): void {
+    this.reviewBookId = this.route.snapshot.params['id']
+    this.bookService.getBookById(this.reviewBookId).subscribe((data) => {
+      this.books.push(data)
+    })
+  }
+
+  getUserIdFromToken(): string {
+    const token = localStorage.getItem('authToken');
+    if (token) {
+      const decoded: any = jwtDecode(token);
+      return decoded.id;
+    }
+    return '';
+  }
+
+  setRating(value: number) {
+    this.rating = value;
+    // console.log(this.rating)
+  }
+
+  getEmoji(value: number): string {
+    return ['😡', '😕', '😐', '😊', '😍'][value - 1];
+  }
+
+  submitReview() {
+    if(!this.reviewText){
+      this.toastr.info('Review text is compulsory');
+      return;
+    }
+    if(!this.rating){
+      this.toastr.info('Rating is compulsory');
+      return;
+    }
+    // console.log('hi from submit review');
+    const review: Review = {
+      reviewText: this.reviewText,
+      rating: this.rating,
+      date: new Date(),
+      userId: this.getUserIdFromToken(),
+      bookId: this.reviewBookId
+    };
+    this.reviewService.addReview(review).subscribe({
+      next: (data) => {
+        this.toastr.success('Success', data.message);
+        this.router.navigate(['/user/viewBooks']);
+      },
+      error: (err) => {
+        this.toastr.error('Failed','Review submission failed')
+        console.error('Review submission failed', err);
+      }
+    });
+    // console.log(this.reviewText);
+    // console.log(this.rating);
+    // console.log(this.getUserIdFromToken);
+    // console.log(this.reviewBookId);
+    // console.log(review);
+  }
+}
+
+
+Singup---------------------------
+.bricolage-grotesque-NavFont {
+  font-family: "Bricolage Grotesque", sans-serif;
+  font-optical-sizing: auto;
+  /* weight value should be b/w 200-800*/
+  font-weight: 700;
+  font-style: normal;
+  font-variation-settings:
+    "wdth" 100;
+}
+
+.libertinus-sans-regular {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 400;
+  font-style: normal;
+}
+
+.libertinus-sans-bold {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 700;
+  font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+  font-family: "Libertinus Sans", sans-serif;
+  font-weight: 400;
+  font-style: italic;
+}
+
+--------------------------
+<div class="container-fluid d-flex justify-content-center align-items-center min-vh-100 p-3"
+    style="background-color: whitesmoke;">
+    <div class="row shadow-lg rounded overflow-auto bg-white min-vh-100" style="width: 80%;">
+
+        <div class="col-md-6 d-none d-md-block p-0">
+            <img src="../../../assets/images/readifycover.png" alt="Books" class="img-fluid h-100 w-100"
+                style="object-fit: cover;">
+        </div>
+
+        <div class="col-12 col-md-6 px-4 pt-3 pb-1 d-flex flex-column justify-content-center rounded">
+
+            <div class="row">
+                <div class="col-md-6 text-end pe-1">
+                    <img src="../../../assets/images/logo.png" alt="Logo" class="rounded-circle"
+                        style="width: 60px; height: 60px;">
+                </div>
+                <div class="col-md-6 text-start mb-3 ps-1">
+                    <h1 class="mt-2 mb-0 bricolage-grotesque-NavFont">Readify Market</h1>
+                    <p class="text-muted libertinus-sans-regular">Signup</p>
+                </div>
+            </div>
+
+
+            <form [formGroup]="registerForm" (ngSubmit)="handleSignUp()">
+                <div class="mb-3">
+                    <input type="text" class="form-control" placeholder="User Name" formControlName='name'>
+                    <small class="text-danger" *ngIf="registerForm.get('name')?.touched && registerForm.get('name')?.errors?.required">Name is required</small>
+                    <small class="text-danger" *ngIf="registerForm.get('name')?.touched && registerForm.get('name')?.errors?.minlength">Name should be longer</small>
+                </div>
+                <div class="mb-3">
+                    <input type="email" class="form-control" placeholder="Email" formControlName='email'>
+                    <small class="text-danger" *ngIf="registerForm.get('email')?.touched && registerForm.get('email')?.errors?.required">Email is required</small>
+                    <small class="text-danger" *ngIf="registerForm.get('email')?.touched && registerForm.get('email')?.errors?.pattern">Email is Invalid</small>
+                </div>
+                <div class="mb-3">
+                    <input type="text" class="form-control" placeholder="Mobile Number" formControlName="phoneNo">
+                    <small class="text-danger" *ngIf="registerForm.get('phoneNo')?.touched && registerForm.get('phoneNo')?.errors?.required">Mobile Number is required</small>
+                    <small class="text-danger" *ngIf="registerForm.get('phoneNo')?.touched && registerForm.get('phoneNo')?.errors?.pattern">Please enter a valid mobile number</small>
+                </div>
+                <div class="mb-3">
+                    <input type="password" class="form-control" placeholder="Password" formControlName='password'>
+                    <small class="text-danger" *ngIf="registerForm.get('password')?.touched && registerForm.get('password')?.errors?.required">Password is required</small>
+                </div>
+                <div class="mb-3">
+                    <input type="password" class="form-control" placeholder="Confirm Password" formControlName="confirmPassword">
+                    <small class="text-danger" *ngIf="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.errors?.required">Confirm Password is required</small>
+                    <small class="text-danger" *ngIf="registerForm.get('confirmPassword')?.touched && registerForm.get('confirmPassword')?.value && registerForm.errors?.mismatch">Confirm Password and Password should match</small>
+                </div>
+                <div class="mb-3">
+                    <select class="form-select" formControlName="role" >
+                        <option value="user" selected>User</option>
+                        <option value="admin">Admin</option>
+                    </select>
+                </div>
+                <button type="submit" class="btn btn-primary w-100"  >Submit</button>
+            </form>
+
+            <p class="text-center mt-3">
+                Already have an account? <a routerLink="/login" class="text-primary">Login</a>
+            </p>
+        </div>
+
+    </div>
+</div>
+<div *ngIf="isLoading"  class="position-fixed top-0 start-0 w-100 h-100 d-flex justify-content-center align-items-center bg-white bg-opacity-75" style="z-index: 1050;">
+    <mat-progress-spinner mode="indeterminate" diameter="60" color="primary" ></mat-progress-spinner>
+</div>
+
+
+------------------------
+import { Component, OnInit } from '@angular/core';
+import { AbstractControl, FormBuilder, FormGroup, ValidationErrors, Validators } from '@angular/forms';
+import { Router } from '@angular/router';
+import { ToastrService } from 'ngx-toastr';
+import { AuthService } from 'src/app/services/auth.service';
+
+
+@Component({
+  selector: 'app-signup',
+  templateUrl: './signup.component.html',
+  styleUrls: ['./signup.component.css']
+})
+export class SignupComponent implements OnInit {
+  
+  registerForm!:FormGroup
+  isSubmitted:boolean=false
+  isLoading:boolean=false
+  
+  constructor(private fb : FormBuilder, 
+    private authService : AuthService, 
+    private toastr: ToastrService,
+    private router: Router){}
+
+  ngOnInit(): void {
+    //cleart auth token from localstr
+    this.registerForm = this.fb.group({
+      name:['', [Validators.required, Validators.minLength(3)]],
+      email:['',[Validators.required, Validators.pattern('^[^\\s@]+@[^\\s@]+\.[^\\s@]+$')]],
+      phoneNo:['',[Validators.required, Validators.pattern('^[0-9]{10}$')]],
+      password:['', Validators.required],
+      confirmPassword:['', Validators.required],
+      role:['user'] 
+    },{
+      validators: this.passwordValidator
+    })
+  }
+  passwordValidator(control:AbstractControl):ValidationErrors|null{
+    const password = control.get('password')?.value
+    const confirmPassword = control.get('confirmPassword')?.value
+    return confirmPassword === password ? null : {mismatch:true}
+  }
+
+  handleSignUp(){
+    this.isSubmitted=!this.isSubmitted
+    if (this.isSubmitted) {
+      this.isLoading=true
+      const {confirmPassword, ...user} = this.registerForm.value
+      this.authService.register(user).subscribe((res)=>{
+        this.toastr.success('Please login..', res.message, {timeOut: 3000})
+        setTimeout(() => {
+          this.isLoading=false;
+          this.router.navigate(['/login'])
+        }, 3500);
+      },
+      (error)=>{
+        console.log(error);
+        this.isLoading=false;
+        if (error.error.message.startsWith('E11000 duplicate key error collection')) {
+          this.toastr.error('Email already registered', 'Registration failed')
+        }
+        else{
+          this.toastr.error('Registration failed', 'Error')
+        }
+      })
+    }
+    this.registerForm.reset()
+  }
+
+
+}
+
+
+User view book--------------------------
+.bricolage-grotesque-Font {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 400;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;  
+}
+
+
+
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+
+.BookIcon{
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+}
+------------------------------
+<div class="viewBooks container-fluid min-vh-80 d-flex flex-column p-3">
+    <div class="container-fluid rounded my-2 shadow-lg w-100">
+
+        <div class="heading my-4 bricolage-grotesque-Font">
+            <p class="display-4 text-center">
+                <mat-icon class="BookIcon" color="primary">menu_book</mat-icon> Books
+            </p>
+        </div>
+
+        <div class="d-flex justify-content-center mb-3">
+            <mat-form-field appearance="outline" style="width: 60%;">
+                <mat-label>Search books...</mat-label>
+                <input matInput [(ngModel)]="searchField" (input)="handleSearchChange()"
+                    placeholder="Enter title or author">
+                <mat-icon matSuffix>search</mat-icon>
+            </mat-form-field>
+        </div>
+
+        <div *ngIf="filteredBooks.length === 0" class="text-center text-muted min-vh-100 mb-3">
+            <h2 class="libertinus-sans-regular " >No books found.</h2>
+        </div>
+
+        <div class="row justify-content-center">
+            <div *ngFor="let book of paginatedBooks" class="col-auto mb-4 book-card" style="width: 220px;">
+                <div class="card h-100 p-1 shadow libertinus-sans-regular">
+                    <img class="img-thumbnail rounded" [src]="book.image" [alt]="book.title"
+                        style="height: 240px; width: 180px; object-fit: cover; margin: auto;">
+
+                    <div class="card-body text-center p-2">
+                        <h5 class="h6 card-title">{{ book.name }}</h5>
+                        <p class="mb-1 text-muted">Author: {{ book.author }}</p>
+                        <p class="mb-1 text-success">Price: ₹{{ book.price }}</p>
+                        <p [ngClass]="{
+                'text-danger': book.stock === 0,
+                'text-success': book.stock > 10,
+                'text-warning': book.stock > 0 && book.stock <= 10}">
+                            {{ getStockStatus(book.stock) }}
+                        </p>
+
+                        <mat-form-field appearance="fill" style="width: 100%;">
+                            <mat-label>Qty</mat-label>
+                            <mat-select [(value)]="book['selectedQty']">
+                                <mat-option *ngFor="let qty of generateQuantityOptions(book.stock)"
+                                    [value]="qty">
+                                    {{ qty }}
+                                </mat-option>
+                            </mat-select>
+                        </mat-form-field>
+
+                        <button mat-raised-button color="primary" class="w-100 mb-2" (click)="handleAddToCart(book)">
+                            ADD TO CART
+                        </button>
+
+                        <div class="d-flex justify-content-between">
+                            <button mat-stroked-button color="primary"
+                                (click)="openReviewModal(book, reviewModal)">
+                                View Reviews
+                            </button>
+                            <button mat-stroked-button color="primary" (click)="writeReview(book)">Write Review</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-center my-2">
+            <button mat-raised-button color="primary" [disabled]="currentPage === 1" (click)="goToPreviousPage()">Previous</button>
+            <span class="mx-3 d-flex justify-content-center align-items-center " >Page {{ currentPage }} of {{ totalPages }}</span>
+            <button mat-raised-button color="primary" [disabled]="currentPage === totalPages" (click)="goToNextPage()">Next</button>
+        </div>
+    </div>
+</div>
+
+
+
+<ng-template #reviewModal>
+    <h2 mat-dialog-title class="bricolage-grotesque-Font" >
+        <span class="text-muted" >Reviews for</span> {{ selectedBook?.name }}
+        <button mat-icon-button class="float-end" (click)="closeModal()">
+            <mat-icon>close</mat-icon>
+        </button>
+    </h2>
+
+    <mat-dialog-content style="max-height: 60vh; overflow-y: auto;">
+        <div *ngIf="selectedBook?.reviews.length === 0" class="text-muted">
+            No reviews yet.
+        </div>
+
+        <div *ngFor="let review of selectedBook?.reviews" class="mb-3 p-2 border rounded">
+            <div class="d-flex justify-content-between">
+                <strong>{{ review.user }}</strong>
+                <span>⭐ {{ review.rating }}</span>
+            </div>
+            <p class="mb-1">{{ review.comment }}</p>
+            <small class="text-muted">{{ review.date }}</small>
+        </div>
+    </mat-dialog-content>
+</ng-template>
+----------------------------
+import { Component, OnInit, TemplateRef, ViewChild } from '@angular/core';
+import { MatDialog } from '@angular/material/dialog';
+import { Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+import { ToastrService } from 'ngx-toastr';
+import { Book } from 'src/app/models/book.model';
+import { Review } from 'src/app/models/review.model';
+import { AuthService } from 'src/app/services/auth.service';
+import { BookService } from 'src/app/services/book.service';
+import { CartService } from 'src/app/services/cart.service';
+import { ReviewService } from 'src/app/services/review.service';
+
+@Component({
+  selector: 'app-user-view-books',
+  templateUrl: './user-view-books.component.html',
+  styleUrls: ['./user-view-books.component.css']
+})
+export class UserViewBooksComponent implements OnInit {
+
+  isNotLoggedIn:boolean;
+
+  searchField: string = '';
+  books: Book[] = []
+  selectedBook: any = null;
+  filteredBooks: Book[] = [];
+  selectedBookReviews: Review[] = []
+  showReviewsForBookId: string | null = null;
+
+  currentPage: number = 1;
+  itemsPerPage: number = 5;
+
+  get paginatedBooks(): Book[] {
+    const start = (this.currentPage - 1) * this.itemsPerPage;
+    return this.filteredBooks.slice(start, start + this.itemsPerPage);
+  }
+
+  get totalPages(): number {
+    return Math.ceil(this.filteredBooks.length / this.itemsPerPage);
+  }
+
+  goToPreviousPage(): void {
+    if (this.currentPage > 1) {
+      this.currentPage--;
+    }
+  }
+  goToNextPage(): void {
+    if (this.currentPage < this.totalPages) {
+      this.currentPage++;
+    }
+  }
+
+  constructor(private dialog: MatDialog,
+    private bookService: BookService,
+    private reviewService: ReviewService,
+    private authService: AuthService,
+    private cartService: CartService,
+    private router: Router,
+    private toastr: ToastrService) { }
+
+  ngOnInit(): void {
+    this.isNotLoggedIn=!this.authService.isLoggedIn()
+    this.loadBooks()
+  }
+  loadBooks(): void {
+    this.bookService.getAllBooks().subscribe({
+      next: (data) => {
+        this.books = data;
+        this.filteredBooks = [...this.books]
+      },
+      error: (error) => {
+        console.log(error.message);
+      }
+    })
+  }
+
+  handleSearchChange() {
+    const query = this.searchField.toLowerCase();
+    this.filteredBooks = this.books.filter(book =>
+      book.name.toLowerCase().includes(query) || book.author.toLowerCase().includes(query)
+    );
+  }
+
+  getStockStatus(stock: number): string {
+    if (stock === 0) return 'Out of Stock';
+    if (stock > 10) return 'In Stock';
+    return 'Limited Stock';
+  }
+
+  generateQuantityOptions(stock: number): number[] {
+    return Array.from({ length: stock }, (_, i) => i + 1);
+  }
+
+  handleAddToCart(book: Book): void {
+    let quantity = (book as any).selectedQty; 
+    let CartPayload={
+      bookId:book._id,
+      title:book.name,
+      price:book.price,
+      quantity:quantity,
+      image:book.image
+    }
+    const user:{id:string; name:string; role:string} = jwtDecode(localStorage.getItem('authToken'));
+    let userId = user.id
+
+    if (!quantity) {
+      this.toastr.info('Please select quantity')
+      return;
+    }
+    if (quantity > book.stock) {
+      this.toastr.error('Quantity exceeds available stock','Error')
+      return;
+    }
+    this.cartService.addToCart(userId,CartPayload).subscribe((data)=>{
+      console.log(data);   
+      this.toastr.success('Thank you for trusting us',data.message)
+    });
+    
+    (book as any).selectedQty=null;
+  }
+
+  openReviewModal(book: Book, templateRef: TemplateRef<any>): void {
+    this.reviewService.getReviewsByBookId(book._id!).subscribe({
+      next: (reviews) => {
+        this.selectedBook = {
+          ...book,
+          reviews: reviews.map(r => ({
+            user: r.userId?.name || 'Anonymous',
+            rating: r.rating,
+            comment: r.reviewText,
+            date: new Date(r.date).toDateString()
+          }))
+        };
+        this.dialog.open(templateRef, {
+          width: '500px',
+          maxHeight: '80vh'
+        });
+      },
+      error: () => {
+        this.selectedBook = {
+          ...book,
+          reviews: []
+        };
+        this.dialog.open(templateRef, {
+          width: '500px',
+          maxHeight: '80vh'
+        });
+      }
+    });
+  }
+  closeModal(): void {
+    this.dialog.closeAll();
+  }
+  writeReview(book: Book): void {
+    this.router.navigate([`/user/writeReview/${book._id}`]);
+  }
+}
+
+
+USER NAV-------------------
+.bricolage-grotesque-NavFont {
+    font-family: "Bricolage Grotesque", sans-serif;
+    font-optical-sizing: auto;
+    /* weight value should be b/w 200-800*/
+    font-weight: 700;
+    font-style: normal;
+    font-variation-settings:
+        "wdth" 100;
+}
+.cedarville-cursive-regular {
+    font-family: "Cedarville Cursive", cursive;
+    font-weight: 400;
+    font-style: normal;
+}
+.libertinus-sans-regular {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: normal;
+}
+
+.libertinus-sans-bold {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 700;
+    font-style: normal;
+}
+
+.libertinus-sans-regular-italic {
+    font-family: "Libertinus Sans", sans-serif;
+    font-weight: 400;
+    font-style: italic;
+}
+
+mat-toolbar,
+.mobile-view {
+    background-color: #1A1A1A;
+    color: white;
+}
+
+.navbar-brand:hover {
+    background-color: rgba(195, 175, 167, 0.3);
+}
+.bookMenu:hover {
+    background-color: rgba(195, 175, 167, 0.3);
+}
+.reviewMenu:hover {
+    background-color: rgba(195, 175, 167, 0.3);
+}
+
+.nav-link {
+    padding: 4px 8px;
+    border-radius: 4px
+}
+
+.nav-link:hover {
+    background-color: rgba(195, 175, 167, 0.2);
+}
+
+
+
+.mobile-view {
+    max-height: 0;
+    opacity: 0;
+    overflow: hidden;
+    transition: max-height 0.5s ease-in-out, opacity 0.3s ease-in-out;
+}
+
+.mobile-view.show {
+    max-height: 200px;
+    opacity: 1;
+}
+
+mat-icon:hover {
+    cursor: pointer;
+}
+
+.Routing {
+    font-size: 14px;
+}
+
+mat-sidenav-container{
+    height: 100vh;
+    width: 100%;
+    display: flex;
+}
+mat-sidenav-content{
+    flex: 1;
+}
+mat-sidenav{
+    width: 440px;
+}
+
+.cart-overlay-container {
+    height: 100vh;
+    width: 100%;
+    display: block;
+}
+
+.cart-drawer {
+    width: 440px;
+    padding: 16px;
+    background: #fff;
+}
+
+.cart-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.price {
+    margin-left: auto;
+    font-weight: bold;
+}
+----------------------
+<mat-sidenav-container class="cart-overlay-container">
+  <!-- Main Content -->
+  <mat-sidenav-content>
+    <!-- Toolbar -->
+    <mat-toolbar class="d-flex justify-content-between bricolage-grotesque-NavFont text-white">
+      <div class="Branding">
+        <div class="d-flex align-items-center">
+          <a class="navbar-brand mb-0 h1" routerLink="/user"><b>📚Readify Market</b></a>
+        </div>
+      </div>
+
+      <div class="Routing d-flex flex-row justify-content-between align-items-center gap-4">
+
+        <ul class="navbar-nav d-none d-lg-flex  
+          flex-row justify-content-center align-items-center gap-3">
+          <li>
+            <div class="d-flex align-items-center border border-light text-light rounded-pill px-2"
+              style="background-color: #2A3439; height: 30px;">
+              <span class="material-icons me-1">account_circle</span>
+              <span class="me-1">{{ username }}</span> /
+              <span class="fw-bold ms-1">{{ role | titlecase}}</span>
+            </div>
+          </li>
+          <li class="nav-item"><a class="nav-link" routerLink="/user">Home</a></li>
+          <li>
+            <button class="bookMenu" mat-button [matMenuTriggerFor]="BookMenu">Books<mat-icon iconPositionEnd
+                style="color: white;">arrow_drop_down</mat-icon> </button>
+            <mat-menu #BookMenu="matMenu">
+              <button mat-menu-item routerLink="/user/viewBooks">View Books</button>
+              <button mat-menu-item routerLink="/user/myBooks">My Books</button>
+            </mat-menu>
+          </li>
+          <li>
+            <button class="reviewMenu" mat-button [matMenuTriggerFor]="ReviewMenu">Reviews
+              <!-- <mat-icon iconPositionEnd style="color: white;">arrow_drop_down</mat-icon>  -->
+            </button>
+            <mat-menu #ReviewMenu="matMenu">
+              <!-- <button mat-menu-item routerLink="/error">Add Review</button> -->
+              <button mat-menu-item routerLink="/user/myReview">My Reviews</button>
+            </mat-menu>
+          </li>
+        </ul>
+
+
+        <div class="d-flex align-items-center gap-3">
+          <button mat-icon-button (click)="toggleCart()">
+            <mat-icon>shopping_cart</mat-icon>
+          </button>
+          <mat-icon class="d-flex d-lg-none" (click)="toggleMenu()">{{ showMenu ? 'close' : 'menu' }}</mat-icon>
+          <button mat-raised-button color="warn" (click)="logout()">Logout</button>
+        </div>
+      </div>
+    </mat-toolbar>
+
+    <!-- Mobile View -->
+    <div class="mobile-view" [class.show]="showMenu" appCloseOnResize [showMenu]="showMenu"
+      (closeMenu)="showMenu = $event">
+      <div class="container-fluid py-1">
+        <div class="row align-items-center">
+
+          <div class="col-12 bricolage-grotesque-NavFont text-white">
+            <ul class="navbar-nav d-flex flex-column justify-content-center align-items-start ps-5 gap-1">
+              <li class="nav-item"><a class="nav-link" routerLink="/">Home</a></li>
+              <li>
+                <button mat-button [matMenuTriggerFor]="bookMenu" style="color: white;">Books<mat-icon iconPositionEnd
+                    style="color: white;">arrow_drop_down</mat-icon> </button>
+                <mat-menu #bookMenu="matMenu">
+                  <button mat-menu-item routerLink="/user/viewBooks">View Books</button>
+                  <button mat-menu-item routerLink="/user/myBooks">My Books</button>
+                </mat-menu>
+              </li>
+              <li>
+                <button mat-button [matMenuTriggerFor]="reviewMenu" style="color: white;">Reviews
+                  <!-- <mat-icon iconPositionEnd style="color: white;">arrow_drop_down</mat-icon>  -->
+                </button>
+                <mat-menu #reviewMenu="matMenu">
+                  <!-- <button mat-menu-item routerLink="/error">Add Review</button> -->
+                  <button mat-menu-item routerLink="/user/myReview">My Reviews</button>
+                </mat-menu>
+              </li>
+            </ul>
+          </div>
+
+          <!-- <div class="col-3 d-flex justify-content-center py-3">
+            <div class="card text-center text-white border-0 shadow ms-4"
+              style="width: 120px; background-color: #0f4c5c;">
+              <img src="https://tinyurl.com/2a3wczbz" class="rounded-circle mx-auto mt-3" width="50" height="50"
+                alt="Profile Image">
+              <div class="card-body">
+                <h5 class="card-title fw-bold mb-1">{{ username }}</h5>
+                <p class="card-text text-white small mb-0">{{ role | titlecase}}</p>
+              </div>
+            </div>
+          </div> -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Router Outlet -->
+    <div class="content">
+      <router-outlet></router-outlet>
+    </div>
+  </mat-sidenav-content>
+
+  <!-- Cart Drawer -->
+  <mat-sidenav #cartDrawer mode="over" position="end" [(opened)]="cartOpen" class="cart-drawer"
+    (openedChange)="onCartOpened($event)">
+    <div class="cart-header d-flex justify-content-between align-items-center">
+      <h2 class="cedarville-cursive-regular">CART</h2>
+      <button mat-icon-button (click)="toggleCart()"><mat-icon>close</mat-icon></button>
+    </div>
+    <mat-divider></mat-divider>
+
+    <div class="Items h-100">
+
+      <mat-list class="shadow-sm m-2 p-2 rounded">
+
+        <mat-list-item *ngFor="let book of cart.orders"
+          class="my-2 shadow-sm rounded libertinus-sans-regular"
+          style="background-color: rgba(180, 122, 200, 0.4); height: auto; width: 100%;">
+          <div class="d-flex justify-content-between w-100 align-items-center">
+            <div class="d-flex mt-3">
+              <img [src]="book.image" alt="Product" class="img-thumbnail" style="width:80px;">
+              <div class="ms-2">
+                <h4 class="libertinus-sans-regular">{{ book.title }}</h4>
+                <p>Price: {{ book.price }} | Qty: {{ book.quantity }}</p>
+              </div>
+            </div>
+
+            <button mat-fab color="primary" (click)="removeItem(book.bookId)">
+              <mat-icon>delete</mat-icon>
+            </button>
+          </div>
+
+        </mat-list-item>
+        <mat-divider></mat-divider>
+        <div class="total">
+          <h3>Total: {{ getTotal() | currency:'INR' }}</h3>
+        </div>
+
+      </mat-list>
+
+      <mat-divider></mat-divider>
+
+      <div class="actions d-flex justify-content-between mt-3">
+        <button class="w-50 shadow-sm" mat-stroked-button color="primary" (click)="toggleCart()">Continue Shopping</button>
+        <button class="w-50" mat-raised-button color="primary" (click)="toggleCart()" routerLink="/user/checkout" >Checkout</button>
+      </div>
+    </div>
+  </mat-sidenav>
+</mat-sidenav-container>
+--------------------------------
+import { Component } from '@angular/core';
+import { Router } from '@angular/router';
+import { jwtDecode } from 'jwt-decode';
+import { ToastrService } from 'ngx-toastr';
+import { retry } from 'rxjs';
+import { AuthService } from 'src/app/services/auth.service';
+import { CartService } from 'src/app/services/cart.service';
+
+@Component({
+  selector: 'app-usernav',
+  templateUrl: './usernav.component.html',
+  styleUrls: ['./usernav.component.css']
+})
+export class UsernavComponent {
+  username: string
+  role: string
+  showMenu: boolean = false;
+  isLoggedIn: boolean = false;
+  cartOpen = false;
+  userId:string
+
+  constructor(private router: Router,
+    private toastr: ToastrService,
+    private authService: AuthService,
+    private cartService: CartService) { }
+
+  toggleMenu(): void {
+    this.showMenu = !this.showMenu
+  }
+  toggleCart() {
+    this.cartOpen = !this.cartOpen
+  }
+
+  ngOnInit(): void {
+    const decoded: { id: any, name: string, role: string } = jwtDecode(localStorage.getItem('authToken'));
+    this.username = decoded.name
+    this.role = decoded.role
+    this.userId = decoded.id
+  }
+  logout() {
+    this.authService.logout()
+    this.toastr.success('Logout successful', 'user logout successfully')
+    this.router.navigate(['/'])
+  }
+
+
+  cart: any = { orders: [] };
+
+  onCartOpened(isOpened: boolean): void {
+    if (isOpened) {
+      this.loadCart();
+    }
+  }
+
+  loadCart(): void {
+    this.cartService.getCartByUserId(this.userId).subscribe((data) => {
+      this.cart = data.cart;
+    });
+  }
+
+  getTotal(): number {
+    return this.cart.orders.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+  }
+
+  removeItem(itemId: string): void {
+    this.cartService.removeItem(itemId,this.userId).subscribe(() => {
+      this.loadCart(); // Reload after deletion
+    });
+  }
+
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+DIRECTIVE+++++++++++++++++++++++++++++>
+
+close on resize
+import { Directive, EventEmitter, HostListener, Input, Output } from '@angular/core';
+
+@Directive({
+  selector: '[appCloseOnResize]'
+})
+export class CloseOnResizeDirective {
+
+  breakpoint: number = 990;
+  constructor() { }
+  @Input() showMenu!:boolean;
+  // @Input() breakingPoint!: {breakpoint:number, of:string}
+  @Output() closeMenu = new EventEmitter<boolean>()
+
+  @HostListener('window:resize', ['$event'])
+  onResize(event: Event): void{
+    const width = (event.target as Window).innerWidth;
+    if (width>this.breakpoint && this.showMenu) {
+      this.showMenu = false; 
+      this.closeMenu.emit(this.showMenu)
+    }
+  }
+
+}
+
+
+highlishgt stock
+import { ElementSchemaRegistry } from '@angular/compiler';
+import { Directive, ElementRef, Input, OnChanges, SimpleChanges } from '@angular/core';
+
+@Directive({
+  selector: '[appHighlightStock]'
+})
+export class HighlightStockDirective implements OnChanges {
+
+  @Input() stockQuantity:number = 0;
+  constructor( private EleRef: ElementRef ){}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    const element = this.EleRef.nativeElement as HTMLElement;
+    
+    if(changes['stockQuantity']){
+      if(this.stockQuantity<10){
+        element.style.color = 'red';
+        element.style.fontWeight='bold';
+      }else{
+        element.style.color='';
+        element.style.fontWeight='';
+      }
+    }
+  }
+
+}
+
+
+
+Guards+++++++++++++++++++++++++++++++++++++++++++++++++++++>
+admin
+import { Injectable } from "@angular/core";
+import { AuthService } from "../services/auth.service";
+import { CanActivate, Router } from "@angular/router";
+import { jwtDecode } from "jwt-decode";
+import { ToastrService } from "ngx-toastr";
+
+@Injectable({
+    providedIn:'root'
+})
+
+export class AdminGuard implements CanActivate{
+    constructor(private auth:AuthService, private router:Router, private toastr: ToastrService) {}
+
+    canActivate():boolean{
+        const user:{id:string; name:string; role:string} = jwtDecode(localStorage.getItem('authToken'));
+        if(user && user.role==='admin'){
+            return true;
+        }
+        this.toastr.warning('Access Denied','Admins Only!')
+        if (user && user.role==='user') {
+            this.router.navigate(['/user']);
+            return false;
+        }
+        this.router.navigate(['/login']);
+        return false;
+    }
+}
+
+auth
+import { Injectable } from '@angular/core';
+import { CanActivate, Router } from '@angular/router';
+import { AuthService } from '../services/auth.service';
+import { ToastrService } from 'ngx-toastr';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthGuard implements CanActivate {
+
+  constructor(private authService: AuthService, private router: Router,private toastr: ToastrService) {}
+
+  canActivate(): boolean {
+    if (this.authService.isLoggedIn()) {
+      return true;
+    } else {
+      this.toastr.warning('Access Denied','Please log in to access this page.')
+      this.router.navigate(['/login']);
+      return false;
+    }
+  }
+}
+
+
+user
+
+import { Injectable } from "@angular/core";
+import { AuthService } from "../services/auth.service";
+import { CanActivate, Router } from "@angular/router";
+import { jwtDecode } from "jwt-decode";
+import { ToastrService } from "ngx-toastr";
+
+@Injectable({
+    providedIn:'root'
+})
+
+export class UserGuard implements CanActivate{
+    constructor(private auth:AuthService, private router:Router, private toastr: ToastrService) {}
+
+    canActivate():boolean{
+        const user:{id:string; name:string; role:string} = jwtDecode(localStorage.getItem('authToken'));
+        if(user && user.role==='user'){
+            return true;
+        }
+        this.toastr.warning('Access Denied','Please log in as User!')
+        if (user && user.role==='admin') {
+            this.router.navigate(['/admin']);
+            return false;
+        }
+        this.router.navigate(['/login']);
+        return false;
+    }
+}
+
+
+
+models
+
+Book------------>
+
+export interface Book {
+    _id?:string;
+    name: string;
+    author: string;
+    description: string;
+    price: number;
+    stock: number;
+    category: string;
+    image: string;
+}
+
+
+order------------------>
+export interface Order {
+    user:string //userID;
+    orderDate?:Date;
+    orderStatus?:string;
+    shippingAddress:string;
+    totalAmount:number;
+    orderItems:{
+        orderId:string //bookId;
+        orderName:string //bookName;
+        orderQuantity:number //bookQty;
+        orderImage:string;
+    }
+}
+
+
+reveiw------------------------>
+export interface Review {
+    _id?:string;
+    reviewText:string;
+    rating:number;
+    date:Date;
+    userId:any;
+    bookId:any;
+}
+
+
+
+user--------------------->
+
+export interface User {
+    name:string;
+    email:string;
+    phoneNo:string;
+    password:string;
+    role:string;
+    address?:string
+}
+
+
+
+
+
+
+
+
+pipes+++++++++++++++++++++++>
+format category
+import { Pipe, PipeTransform } from '@angular/core';
+
+@Pipe({
+  name: 'formatCategory'
+})
+export class FormatCategoryPipe implements PipeTransform {
+
+  transform(value: string): string {
+    if(!value||value==='') return "Unknown"
+    return value.charAt(0).toUpperCase()+value.slice(1).toLowerCase();
+  }
+
+}
+
+
+
+
+Services++++++++++++++++++++>
+
+auth
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { User } from '../models/user.model';
+import { Observable, retry, tap } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class AuthService {
+
+  private readonly backendUrl:string='https://8080-ebdbedddb334812456defeaefeone.premiumproject.examly.io/v2/user'
+  private readonly tokenKey = 'authToken'
+  constructor(private http: HttpClient){}
+
+  register(user: User): Observable<any>{
+    return this.http.post<any>(`${this.backendUrl}/register`,user)
+  }
+
+  login(payload:{email:string, password:string}): Observable<{message:string, token:string}>{
+    return this.http.post<{message:string, token:string}>(`${this.backendUrl}/v2/login`,payload).pipe(
+      tap(data=>{
+        localStorage.setItem(this.tokenKey, data.token)
+      }))
+  }
+
+  logout():void{
+    localStorage.removeItem(this.tokenKey)
+  }
+
+  getToken():string{
+    return localStorage.getItem(this.tokenKey)??'';
+  }
+
+  isLoggedIn():boolean{
+    return !!localStorage.getItem(this.tokenKey)
+  }
+
+}
+
+
+book
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Book } from '../models/book.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class BookService {
+
+  private readonly backendUrl:string='https://8080-ebdbedddb334812456defeaefeone.premiumproject.examly.io/v2/book'
+  constructor(private http: HttpClient){}
+
+  getAllBooks():Observable<Book[]>{
+    return this.http.get<Book[]>(`${this.backendUrl}/`);
+  }
+  getBookById(id:string):Observable<Book>{
+    return this.http.get<Book>(`${this.backendUrl}/${id}`)
+  }
+  updateBook(book:Book):Observable<{message:string, Book:Book}>{
+    return this.http.put<{message:string, Book:Book}>(`${this.backendUrl}/${book._id}`, book);
+  }
+  deleteBook(id: any):Observable<{message:string}>{
+    return this.http.delete<{message:string}>(`${this.backendUrl}/${id}`);
+  }
+  addBook(book:Book):Observable<{message:string,Book: Book}>{
+    return this.http.post<{message:string,Book: Book}>(`${this.backendUrl}/`, book); 
+  }
+
+}
+
+
+cart
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class CartService {
+
+  private readonly backendUrl:string='https://8080-ebdbedddb334812456defeaefeone.premiumproject.examly.io/v2/cart'
+  constructor(private http: HttpClient){}
+
+  addToCart(userId:string, orders:any):Observable<{message:string, cart:any}>{
+    return this.http.post<{message:string, cart:any}>(`${this.backendUrl}/v2/${userId}`,{orders})
+  }
+
+  getCartByUserId(userId:string): Observable<{cart:any}>{
+    return this.http.get<{cart:any}>(`${this.backendUrl}/v2/getCartByUserId/${userId}`)
+  }
+
+  removeItem(bookId:string, userId:string):Observable<{message:string, cart:any}>{
+    console.log(`${this.backendUrl}/v2/removeBook/${bookId}`);
+    
+    return this.http.delete<{message:string, cart:any}>(`${this.backendUrl}/v2/removeBook/${bookId}`,{body: {userId}})
+  }
+
+  updateCart(cartId:string, updatedCart:any):Observable<{cart: any}>{
+    return this.http.put<{cart: any}>(`${this.backendUrl}/v2/${cartId}`,updatedCart)
+  }
+
+}
+
+
+order
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Order } from '../models/order.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class OrderService {
+
+  private readonly backendUrl:string='https://8080-ebdbedddb334812456defeaefeone.premiumproject.examly.io/v2/order'
+  constructor(private http: HttpClient){}
+
+  
+  getOrders(): Observable<any[]> {
+    return this.http.get<any[]>(`${this.backendUrl}/v2`);
+  }
+
+  updateOrderStatus(orderId: string, status: string): Observable<any> {
+    return this.http.put<any>(`${this.backendUrl}/v2/${orderId}`, { orderStatus: status });
+  }
+
+  placeOrder(newOrder:Order):Observable<{message:string, order:Order}>{
+    return this.http.post<{message:string, order:Order}>(`${this.backendUrl}/v2/placeOrder`,newOrder);
+  }
+
+  getOrdersByUserId(userId:string):Observable<any[]>{
+    return this.http.get<any[]>(`${this.backendUrl}/v2/user/${userId}`);
+  }
+
+  deleteOrder(orderId:string): Observable<any>{
+    return this.http.delete<any>(`${this.backendUrl}/v2/${orderId}`)
+  }
+
+}
+
+
+review
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { Review } from '../models/review.model';
+import { HttpClient } from '@angular/common/http';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class ReviewService {
+
+  private readonly backendUrl:string='https://8080-ebdbedddb334812456defeaefeone.premiumproject.examly.io/v2/review'
+  constructor(private http: HttpClient){}
+
+
+  getReviewsByBookId(bookId:string):Observable<Review[]>{
+    return this.http.get<Review[]>(`${this.backendUrl}/book/${bookId}`)
+  }
+  addReview(review: Review):Observable<{message:string, Review:Review}>{
+    return this.http.post<{message:string, Review:Review}>(`${this.backendUrl}/addReview`,review);
+  }
+  getAllReviews():Observable<Review[]>{
+    return this.http.get<Review[]>(`${this.backendUrl}/getAllReviews`);
+  }
+  getReviewsByUserId(userId:string):Observable<Review[]>{
+    return this.http.get<Review[]>(`${this.backendUrl}/user/${userId}`)
+  }
+  deleteReview(Reviewid:string):Observable<{message:string, Review:Review}>{
+    return this.http.delete<{message:string, Review:Review}>(`${this.backendUrl}/deleteReview/${Reviewid}`);
+  }
+  updateReview(){}
+}
+
+
+
+
+user
+import { HttpClient } from '@angular/common/http';
+import { Injectable } from '@angular/core';
+import { Observable } from 'rxjs';
+import { User } from '../models/user.model';
+
+@Injectable({
+  providedIn: 'root'
+})
+export class UserService {
+
+  private readonly backendUrl:string='https://8080-ebdbedddb334812456defeaefeone.premiumproject.examly.io/v2/user'
+  constructor(private http: HttpClient){}
+
+  getUsers():Observable<User[]>{
+    return this.http.get<User[]>(`${this.backendUrl}/getUsers`)
+  }
+  getAnalytics():Observable<any>{
+    return this.http.get<any>(`${this.backendUrl}/getAnalytics`)
+  }
+
+}
+
+
+
+
+
+APP
+app.routing 
+import { NgModule } from '@angular/core';
+import { RouterModule, Routes } from '@angular/router';
+import { ErrorComponent } from './components/error/error.component';
+import { HomePageComponent } from './components/home-page/home-page.component';
+import { LoginComponent } from './components/login/login.component';
+import { SignupComponent } from './components/signup/signup.component';
+import { UsernavComponent } from './components/usernav/usernav.component';
+import { AdminnavComponent } from './components/adminnav/adminnav.component';
+import { DashboardComponent } from './components/dashboard/dashboard.component';
+import { AdminViewBooksComponent } from './components/admin-view-books/admin-view-books.component';
+import { BookFormComponent } from './components/book-form/book-form.component';
+import { UserViewBooksComponent } from './components/user-view-books/user-view-books.component';
+import { ReviewComponent } from './components/review/review.component';
+import { MyreviewComponent } from './components/myreview/myreview.component';
+import { AdminviewreviewsComponent } from './components/adminviewreviews/adminviewreviews.component';
+import { AuthGuard } from './guards/auth.guard';
+import { UserGuard } from './guards/user.guard';
+import { AdminGuard } from './guards/admin.guard';
+import { GlobalViewBooksComponent } from './components/global-view-books/global-view-books.component';
+import { CheckoutComponent } from './components/checkout/checkout.component';
+import { OrderplacedComponent } from './components/orderplaced/orderplaced.component';
+import { MyorderComponent } from './components/myorder/myorder.component';
+
+const routes: Routes = [
+  {
+    path:'',
+    component:HomePageComponent
+  },
+  {
+    path:'signup',
+    component:SignupComponent
+  },
+  {
+    path:'login',
+    component:LoginComponent
+  },
+  {
+    path:'user',
+    component:UsernavComponent,
+    canActivate:[AuthGuard,UserGuard],
+    children:[
+      {
+        path:'',
+        component:HomePageComponent
+      },
+      {
+        path:'viewBooks',
+        component: UserViewBooksComponent
+      },
+      {
+        path:'myBooks',
+        component: MyorderComponent
+      },
+      {
+        path: 'writeReview/:id',
+        component: ReviewComponent
+      },
+      {
+        path: 'myReview',
+        component: MyreviewComponent
+      },
+      {
+        path: 'checkout',
+        component: CheckoutComponent
+      }
+    ]
+  },
+  {
+    path:'viewBooks',
+    component: GlobalViewBooksComponent
+  },
+  {
+    path:'admin',
+    component:AdminnavComponent,
+    canActivate:[AuthGuard,AdminGuard],
+    children:[
+      {
+        path:'',
+        component:HomePageComponent
+      },
+      {
+        path:'dashboard',
+        component:DashboardComponent
+      },
+      {
+        path:'viewBook',
+        component:AdminViewBooksComponent
+      },
+      {
+        path:'addBook',
+        component:BookFormComponent
+      },
+      {
+        path:'viewReview',
+        component: AdminviewreviewsComponent
+      },
+      {
+        path: 'orderPlaced',
+        component: OrderplacedComponent
+      }
+    ]
+  },
+  {
+    path:'**',
+    component: ErrorComponent
+  }
+];
+
+@NgModule({
+  imports: [RouterModule.forRoot(routes)],
+  exports: [RouterModule]
+})
+export class AppRoutingModule { }
+
+
+
+app.module.ts
+import { NgModule } from '@angular/core';
+import { BrowserModule } from '@angular/platform-browser';
+
+import { AppRoutingModule } from './app-routing.module';
+import { AppComponent } from './app.component';
+import { AdminViewBooksComponent } from './components/admin-view-books/admin-view-books.component';
+import { AdminnavComponent } from './components/adminnav/adminnav.component';
+import { AdminviewreviewsComponent } from './components/adminviewreviews/adminviewreviews.component';
+import { AuthguardComponent } from './components/authguard/authguard.component';
+import { BookFormComponent } from './components/book-form/book-form.component';
+import { CheckoutComponent } from './components/checkout/checkout.component';
+import { DashboardComponent } from './components/dashboard/dashboard.component';
+import { ErrorComponent } from './components/error/error.component';
+import { ForgotPasswordComponent } from './components/forgot-password/forgot-password.component';
+import { HomePageComponent } from './components/home-page/home-page.component';
+import { LoginComponent } from './components/login/login.component';
+import { MyorderComponent } from './components/myorder/myorder.component';
+import { MyreviewComponent } from './components/myreview/myreview.component';
+import { OrderplacedComponent } from './components/orderplaced/orderplaced.component';
+import { ReviewComponent } from './components/review/review.component';
+import { SignupComponent } from './components/signup/signup.component';
+import { UserViewBooksComponent } from './components/user-view-books/user-view-books.component';
+import { UsernavComponent } from './components/usernav/usernav.component';
+
+import { FormatCategoryPipe } from './pipes/format-category.pipe';
+import { HighlightStockDirective } from './directives/highlight-stock.directive';
+import { FormsModule, ReactiveFormsModule } from '@angular/forms';
+import { BrowserAnimationsModule } from '@angular/platform-browser/animations';
+
+import { MatIconModule } from '@angular/material/icon'
+import { MatButtonModule } from '@angular/material/button'
+import { MatMenuModule } from '@angular/material/menu'
+import { MatTableModule } from '@angular/material/table'
+import { MatSortModule } from '@angular/material/sort'
+import { MatPaginatorModule } from '@angular/material/paginator'
+import { MatToolbarModule } from '@angular/material/toolbar';
+import { MatProgressBarModule } from '@angular/material/progress-bar'
+import { MatDividerModule } from '@angular/material/divider'
+import { MatDialogModule } from '@angular/material/dialog'
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input'
+import { MatSelectModule } from '@angular/material/select';
+import { MatProgressSpinnerModule } from '@angular/material/progress-spinner'
+import { MatSidenavModule } from '@angular/material/sidenav'
+import { MatListModule } from '@angular/material/list'
+import { MatStepperModule } from '@angular/material/stepper'
+
+import { CloseOnResizeDirective } from './directives/close-on-resize.directive'
+import { RouterModule } from '@angular/router';
+import { HttpClientModule } from '@angular/common/http';
+import { ToastrModule } from 'ngx-toastr';
+import { CUSTOM_ELEMENTS_SCHEMA } from '@angular/core';
+import { GlobalViewBooksComponent } from './components/global-view-books/global-view-books.component';
+
+@NgModule({
+  declarations: [
+    AppComponent,
+    AdminViewBooksComponent,
+    AdminnavComponent,
+    AdminviewreviewsComponent,
+    AuthguardComponent,
+    BookFormComponent,
+    CheckoutComponent,
+    DashboardComponent,
+    ErrorComponent,
+    ForgotPasswordComponent,
+    HomePageComponent,
+    LoginComponent,
+    MyorderComponent,
+    MyreviewComponent,
+    OrderplacedComponent,
+    ReviewComponent,
+    SignupComponent,
+    UserViewBooksComponent,
+    UsernavComponent,
+    FormatCategoryPipe,
+    HighlightStockDirective,
+    CloseOnResizeDirective,
+    GlobalViewBooksComponent,
+  ],
+  imports: [
+    BrowserModule,
+    AppRoutingModule,
+    FormsModule,
+    ReactiveFormsModule,
+    BrowserAnimationsModule,
+    RouterModule,
+    HttpClientModule,
+    MatIconModule,
+    MatButtonModule,
+    MatMenuModule,
+    MatTableModule,
+    MatSortModule,
+    MatPaginatorModule,
+    MatToolbarModule,
+    MatProgressBarModule,
+    MatDividerModule,
+    MatDialogModule,
+    MatFormFieldModule,
+    MatInputModule,
+    MatSelectModule,
+    MatSidenavModule,
+    MatProgressSpinnerModule,
+    MatListModule,
+    MatStepperModule,
+    ToastrModule.forRoot()
+  ],
+  schemas: [CUSTOM_ELEMENTS_SCHEMA],
+  providers: [],
+  bootstrap: [AppComponent]
+})
+export class AppModule { }
+
+
+
+
+index.html
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Angularapp</title>
+  <base href="/">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <link rel="icon" type="image/x-icon" href="favicon.ico">
+  <link rel="preconnect" href="https://fonts.gstatic.com">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,200..800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Libertinus+Sans:ital,wght@0,400;0,700;1,400&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet">
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap-icons/1.13.1/font/bootstrap-icons.min.css" rel="stylesheet">
+  <script src="https://unpkg.com/@lottiefiles/lottie-player@latest/dist/lottie-player.js"></script>
+
+
+</head>
+<body class="mat-typography">
+  <app-root></app-root>
+</body>
+</html>
+
+
+
+
+
+
+
+
+

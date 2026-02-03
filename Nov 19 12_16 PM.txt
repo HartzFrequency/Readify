@@ -1,0 +1,915 @@
+dependencies=========>
+npm install cors ejs express jsonwebtoken mongoose path swagger-jsdoc swagger-ui-express
+
+folderStructure======>
+mkdir -p controllers middleware models routes tests && \
+touch controllers/{bookController.js,cartController.js,orderController.js,reviewController.js,userController.js} \
+middleware/auth.js \
+models/{book.js,cart.js,order.js,review.js,user.js} \
+routes/{bookRoutes.js,cartRoutes.js,orderRoutes.js,reviewRoutes.js,userRoutes.js} \
+index.js
+
+controllers===========>
+BookController
+const Books = require('../models/book')
+
+const getAllBooks = async (req,res)=>{
+    try {
+        const books = await Books.find()
+        res.status(200).json(books)
+    } catch (error) {
+        res.status(500).json({message:error.message})
+    }
+}
+const getBookById = async (req,res)=>{
+    try {
+        const {id} = req.params
+        const book = await Books.findById(id)
+        if (!book) {
+            return res.status(404).json({message:`Cannot find any book with any ID ${id}`})
+        }
+        res.status(200).json(book)
+    } catch (error) {
+        res.status(500).json({message:error.message})
+    }
+}
+const addBook = async (req,res)=>{
+    try {
+        const book = await Books.create(req.body)
+        return res.status(201).json({message:`Book Added Successfully`, book})
+    } catch (error) {
+        res.status(500).json({message:error.message, stack: error.stack})
+    }
+}
+const updateBook = async (req,res)=>{
+    try {
+        const {id} = req.params
+        const book = await Books.findByIdAndUpdate(id, req.body, {new:true})
+        return res.status(200).json({message:"Book Updated Successfully", book})
+    } catch (error) {
+        res.status(500).json({message:error.message})
+    }
+}
+const deleteBook = async (req,res)=>{
+    try {
+        const book = await Books.findByIdAndDelete(req.params.id)
+        return res.status(200).json({message:'Book Deleted Successfully'})
+        
+    } catch (error) {
+        res.status(500).json({message:error.message})
+    }
+}
+
+
+
+
+module.exports = {addBook, getAllBooks, getBookById, deleteBook, updateBook}
+
+
+cartController
+const Cart = require('../models/cart')
+
+const getAllCarts = async (request, response) => {
+    try {
+        const carts = await Cart.find();
+        response.status(200).json(carts)
+    } catch (error) {
+        response.status(500).json({ message: "internal server error" })
+    }
+}
+
+const updateCartById = async (request, response) => {
+    try {
+        const { id } = request.params
+        const cart = await Cart.findByIdAndUpdate(id, request.body, { new: true })
+        response.status(200).json(cart)
+    } catch (error) {
+        response.status(500).json({ message: "internal server error" })
+    }
+}
+
+const addOrderInCart = async (request, response) => {
+    try {
+        const cart = await Cart.create(request.body)
+        response.status(200).json(cart)
+    } catch (error) {
+        response.status(500).json({ message: "internal server error" })
+    }
+}
+
+
+const addOrderInCartByUserId = async (request, response) => {
+    try {
+        const { userId } = request.params; // route: /cart/:userId
+        const { orders } = request.body; // orders = { bookId, title, price, quantity, image }
+
+        const userCart = await Cart.findOne({ userId });
+        if (!userCart) {
+            return response.status(404).json({ message: "Cart not found for this user" });
+        }
+        if (!orders.bookId) {
+            return response.status(400).json({ message: "BookId is required" })
+        }
+
+        const existingBookIndex = userCart.orders.findIndex(
+            (item) => item.bookId.toString() === orders.bookId.toString()
+        );
+
+        if (existingBookIndex > -1) {
+            userCart.orders[existingBookIndex].quantity += orders.quantity;
+        } else {
+            userCart.orders.push(orders);
+        }
+        userCart.count = userCart.orders.reduce((acc, item) => acc + item.quantity, 0);
+
+        await userCart.save();
+        return response.status(200).json({ message: "Added to the cart", cart: userCart });
+
+    } catch (error) {
+        console.error(error);
+        return response.status(500).json({ message: error.message });
+    }
+};
+
+const getCartByUserId = async (req, res) => {
+    try {
+        const { userId } = req.params; // now using params
+        if (!userId) {
+            return res.status(400).json({ message: "UserId is required" });
+        }
+        const userCart = await Cart.findOne({ userId });
+        if (!userCart) {
+            return res.status(404).json({ message: "Cart not found for this user" });
+        }
+        return res.status(200).json({ cart: userCart });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: error.message });
+    }
+};
+
+const removeBook = async (req, res) => {
+    try {
+        const { bookId } = req.params;
+        const { userId } = req.body; // userId sent in body
+
+        if (!bookId || !userId) {
+            return res.status(400).json({ message: "BookId and UserId are required" });
+        }
+        const userCart = await Cart.findOne({ userId });
+        if (!userCart) {
+            return res.status(404).json({ message: "Cart not found for this user" });
+        }
+        
+        const index = userCart.orders.findIndex((book)=> book.bookId.toString() == bookId.toString())
+        if (index==-1) {
+            return res.status(404).json({message: "Book not found"});
+        }
+        userCart.orders.splice(index,1)
+        userCart.count = userCart.orders.reduce((acc, item) => acc + item.quantity, 0);
+
+        await userCart.save();
+
+        return res.status(200).json({ message: "Book removed successfully", cart: userCart });
+
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({ message: error.message });
+    }
+};
+
+
+module.exports = {
+    getAllCarts, updateCartById, addOrderInCart, addOrderInCartByUserId,
+    getCartByUserId, removeBook
+}
+
+
+orderController
+const Order = require('../models/order')
+const User = require('../models/user')
+
+const addOrder = async (req, res) => {
+    try {
+        const order = await Order.create(req.body)
+        res.status(201).json({ message: 'Order created successfully', order })
+    } catch (error) {
+        res.status(500).json({ message: error.message, stack: error.stack })
+    }
+}
+
+const getAllOrders = async (req, res) => {
+    try {
+        const orders = await Order.find({})
+        return res.status(200).json(orders)
+    } catch (error) {
+        res.status(500).json({ message: error.message })
+    }
+}
+
+const getAllOrdersV2 = async (req, res) => {
+    try {
+        const orders = await Order.find({})
+            .populate('user', 'name email phoneNo'); // Populate user details
+        res.status(200).json(orders);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+
+const getOrderByUserId = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id)
+        const order = await Order.find({ user: user._id })
+        return res.status(200).json(order)
+
+    } catch (error) {
+        res.status(500).json({ message: error.message })
+    }
+}
+
+// Get orders by user ID
+const getOrderByUserIdV2 = async (req, res) => {
+    try {
+        const orders = await Order.find({ user: req.params.id })
+            .populate('user', 'name email phoneNo');
+        res.status(200).json(orders);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+
+
+const getOrderById = async (req, res) => {
+    try {
+        const order = await Order.findById(req.params.id)
+            .populate('user', 'name email phoneNo');
+        if (!order) return res.status(404).json({ message: 'Order not found' });
+        res.status(200).json(order);
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+
+const deleteOrder = async (req, res) => {
+    try {
+        const order = await Order.findByIdAndDelete(req.params.id);
+        if (!order) return res.status(404).json({ message: 'Order not found' });
+        res.status(200).json({ message: 'Order deleted successfully' });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+const updateOrderStatus = async (req, res) => {
+    try {
+        const order = await Order.findByIdAndUpdate(
+            req.params.id,
+            { orderStatus: req.body.orderStatus },
+            { new: true }
+        );
+        if (!order) return res.status(404).json({ message: 'Order not found' });
+        res.status(200).json({ message: 'Order status updated', order });
+    } catch (error) {
+        res.status(500).json({ message: error.message });
+    }
+};
+
+
+module.exports = {
+    addOrder,
+    getAllOrders,
+    getAllOrdersV2,
+    getOrderById,
+    getOrderByUserId,
+    getOrderByUserIdV2,
+    updateOrderStatus,
+    deleteOrder
+};
+
+
+
+reviewController
+const Review = require('../models/review')
+
+const getAllReviews = async (req, res) => {
+    try {
+        const reviews = await Review.find({})
+            .populate('userId', 'name email phoneNo')
+            .populate('bookId');   //title price
+        return res.status(200).json(reviews);
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+}
+
+const getReviewById = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const review = await Review.findById(id)
+            .populate('userId', 'name email phoneNo')
+            .populate('bookId');   //title price
+        if (!review) {
+            return res.status(404).json({ message: `Cannot find any review`  });
+        }
+        return res.status(200).json(review);
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+}
+
+
+const getReviewsByUserId = async (req, res) => {
+    try {
+        const { userId } = req.params;
+        const reviews = await Review.find({ userId: userId })
+            .populate('userId', 'name email phoneNo')
+            .populate('bookId');
+        if (!reviews || reviews.length === 0) {
+            return res.status(404).json({ message: 'No reviews found for this user' });
+        }
+        return res.status(200).json(reviews);
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+}
+
+
+const getReviewsByBookId = async (req, res) => {
+    try {
+        const { bookId } = req.params;
+        const reviews = await Review.find({ bookId: bookId })
+            .populate('userId', 'name email phoneNo')
+            .populate('bookId')
+        if (!reviews || reviews.length === 0) {
+            return res.status(404).json({ message: 'No reviews found for this book' });
+        }
+        return res.status(200).json(reviews);
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+}
+
+
+
+const addReview = async (req, res) => {
+    try {
+        const newReview = await Review.create(req.body); //object created.
+        return res.status(201).json({
+            message: 'Review Added Successfully',
+            review: newReview
+        });
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+}
+
+const updateReview = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updatedReview = await Review.findByIdAndUpdate(id, req.body, { new: true });
+        if (!updatedReview) {
+            return res.status(404).json({ message:' Cannot find any review '});
+        }
+        return res.status(200).json({
+            message: "Review Updated Successfully",
+            review: updatedReview
+        });
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+}
+
+const deleteReview = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const deletedReview = await Review.findByIdAndDelete(id);
+        if (!deletedReview) {
+            return res.status(404).json({ message: `Cannot find any review` });
+        }
+        return res.status(200).json({ message: 'Review Deleted Successfully' , deleteReview });
+    } catch (error) {
+        return res.status(500).json({ message: error.message });
+    }
+}
+
+
+module.exports = {
+    getAllReviews,
+    getReviewById,
+    getReviewsByUserId,
+    getReviewsByBookId,
+    addReview,
+    updateReview,
+    deleteReview
+};
+
+
+userControlller
+const User = require('../models/user')
+const { generateToken } = require('../middleware/auth')
+const Cart = require('../models/cart')
+const Book = require('../models/book')
+const Order = require('../models/order')
+
+const addUser = async (req, res) => {
+    try {
+        
+        const user = await User.create(req.body)
+        const cartInit = await Cart.create({
+            name: user.name,
+            userId: user._id
+        })
+        res.status(200).json({ message: 'User registered successfully', cartInit, user})
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+const getUserById = async (req, res) => {
+    try {
+        const user = await User.findById(req.params.id)
+        res.status(200).json(user)
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+
+const getUserByUsernameAndPassword = async (req, res) => {
+    try {
+        const { name, password } = req.body
+        const user = await User.findOne({ name, password })
+        if (!user) {
+            return res.status(404).json({ message: "User not found" })
+        }
+        const token = generateToken({ id: user._id })
+        res.status(200).json({ user, token })
+
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+
+const getUserByEmailAndPassword = async (req, res) => {
+    try {
+        const { email, password } = req.body
+        const user = await User.findOne({ email, password })
+        if (!user) {
+            return res.status(404).json({ message: "User not found" })
+        }
+        const token = generateToken({ id: user._id, name: user.name, role: user.role })
+        res.status(200).json({ message: 'User logged In successfully', token })
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+
+const getAllUsers = async (req, res) => {
+    try {
+        const users = await User.find()
+        res.status(200).json(users)
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+const updateUserById = async (req, res) => {
+    try {
+        const { id } = req.params
+        const user = await User.findByIdAndUpdate(id, req.body, { new: true, runValidators: true })
+        if (!user) {
+            return res.status(404).json({ message: "User not found" })
+        }
+        res.status(200).json(user)
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+const getAnalytics = async (req,res)=>{
+    try {
+        const totalUsers = await User.countDocuments();
+        const totalBooks = await Book.countDocuments();
+        const totalOrders = await Order.countDocuments();
+        const orders = await Order.find({}, 'totalAmount');
+        const totalRevenue = orders.reduce((sum,order)=> sum + order.totalAmount, 0)
+        res.status(200).json({totalUsers, totalBooks, totalOrders, totalRevenue})
+    } catch (error) {
+        return res.status(500).json({ message: error.message })
+    }
+}
+
+module.exports = { addUser, getUserById, getUserByEmailAndPassword, getUserByUsernameAndPassword, getAllUsers, updateUserById, getAnalytics }
+
+
+
+
+
+middleware=======================>
+auth
+const jwt = require('jsonwebtoken')
+
+const generateToken = (payload) => jwt.sign(payload, 'secret', {expiresIn: '3h'})
+
+const validateToken = (request,repsonse,next)=>{
+
+    const authToken = request.headers.authorization
+    if (!authToken || !authToken.startsWith('Bearer')) {
+        repsonse.status(401).json({message:"Unauthorized"})
+    }
+    
+    const token = authToken.substring(7)
+    try {
+        jwt.verify(token, 'secret')
+        next()
+    } catch (error) {
+        repsonse.status(400).json({message:"Authentication failed"})
+    }
+
+}
+
+module.exports = {generateToken,validateToken}
+
+
+
+
+models==================>
+book
+const mongoose = require('mongoose')
+const bookSchema = new mongoose.Schema({
+    name:{
+        type:String,
+        required:true,
+        trim:true
+    },
+    author:{
+        type:String,
+    },
+    description:{
+        type:String,
+        required:true,
+    },
+    price:{
+        type:Number,
+        required:true,
+        min:0
+    },
+    stock:{
+        type:Number,
+        required:true
+    },
+    category:{
+        type:String,
+        required:true,
+        enum:['Fiction','Non-Fiction','Science','Comics',
+        'Romance','Thriller','Fantasy','Children','Self-help','History','Programming']
+    },
+    image:{
+        type:String,
+        required:true
+    }
+},{timestamps:true})
+
+module.exports = mongoose.model('Books', bookSchema)
+
+
+cart
+const mongoose = require('mongoose')
+
+const cartSchema  = new mongoose.Schema({
+    name:{
+        type: String,
+        required:true
+    },
+    userId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref: 'User',
+        required:true
+    },
+    count:{
+        type:Number,
+        default: 0
+    },
+    orders:{
+        type: [{
+            bookId:{
+                type:mongoose.Schema.Types.ObjectId
+            },
+            title:String,
+            price:Number,
+            quantity:Number,
+            image:String
+        }]
+    }
+},{timestamps:true})
+
+module.exports = mongoose.model('Cart', cartSchema)
+
+
+order
+const mongoose = require('mongoose')
+
+const orderSchema = new mongoose.Schema({
+    user:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:'User',
+        required:true
+    },
+    orderDate:{
+        type:Date,
+        default: Date.now
+    },
+    orderStatus:{
+        type:String,
+        default:'Pending'
+    }, 
+    shippingAddress:{
+        type:String,
+        required:true
+    },
+    totalAmount:{
+        type:Number,
+        required:true,
+        min: 0
+    },
+    orderItems:{
+        type:[{
+            orderId:{
+                type:mongoose.Schema.Types.ObjectId,
+                ref:'book'
+            },
+            orderName:String,
+            orderQuantity:Number,
+            orderImage:String
+        }]
+    }
+},{timestamps:true})
+
+module.exports = mongoose.model('Order', orderSchema)
+
+
+review
+const mongoose = require('mongoose')
+const reviewSchema = new mongoose.Schema({
+    reviewText:{
+        type:String,
+        required:true,
+        trim:true
+    },
+    rating:{
+        type:Number,
+        required:true,
+        min:1,
+        max:5
+    },
+    date:{
+        type:Date,
+        default: Date.now()
+    },
+    userId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:'User',
+        required:true
+    },
+    bookId:{
+        type:mongoose.Schema.Types.ObjectId,
+        ref:'Books',
+        required:true
+    }
+})
+
+module.exports = mongoose.model('Review', reviewSchema)
+
+
+user
+const mongoose = require('mongoose');
+const userSchema = new mongoose.Schema({
+    name:{
+        type:String,
+        required: true,
+        // unique: true
+    },
+    email:{
+        type:String,
+        required:true,
+        unique:true,
+        validate:{
+            validator: (v)=> /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v),
+            message: (props)=> `This Email ${props.value} is not a valid email`
+        }   
+    },
+    phoneNo:{
+        type:String,
+        required:true  
+    },
+    password:{
+        type:String,
+        required:true
+    },
+    role:{
+        type:String,
+        required:true
+    },
+    address:{
+        type:String
+    }
+},{timestamps:true})
+
+module.exports = mongoose.model('User', userSchema)
+//username->name, userRole->role
+
+
+
+routes==================>
+book routes
+const router = require('express').Router()
+const {getAllBooks, addBook, deleteBook, updateBook, getBookById} = require('../controllers/bookController')
+
+router.get('/', getAllBooks)
+router.get('/:id',getBookById)
+router.post('/',addBook)
+router.put('/:id',updateBook)
+router.delete('/:id',deleteBook)
+
+module.exports = router
+
+
+cart routes
+const router = require('express').Router()
+const {getAllCarts,updateCartById,addOrderInCart, addOrderInCartByUserId,
+    getCartByUserId,removeBook} = require('../controllers/cartController')
+
+router.get('/',getAllCarts)
+router.put('/:id',updateCartById)
+router.post('/',addOrderInCart)
+
+router.post('/v2/:userId',addOrderInCartByUserId)
+router.get('/v2/getCartByUserId/:userId', getCartByUserId)
+router.delete('/v2/removeBook/:bookId',removeBook)
+router.put('/v2/:id',updateCartById)
+
+module.exports = router
+
+
+orderRoutes
+const router = require('express').Router()
+const {addOrder, getOrderById, getOrderByUserId, getAllOrders,updateOrderStatus,deleteOrder, getOrderByUserIdV2,getAllOrdersV2} = require('../controllers/orderController')
+
+//common routes
+router.get('/', getAllOrders)
+router.get('/v2', getAllOrdersV2)
+
+//incremental 1 route
+router.post('/placeOrder', addOrder)
+router.get('/user/:id', getOrderByUserId)
+
+//incremental 2 route
+router.post('/v2/placeOrder', addOrder)         // Placing order cart=>Order
+router.get('/v2/:id', getOrderById);             // Get order by ID
+router.get('/v2/user/:id', getOrderByUserIdV2);    // Get orders by user ID
+router.put('/v2/:id', updateOrderStatus);        // Update order status
+router.delete('/v2/:id', deleteOrder);           // Delete order
+
+module.exports = router;
+
+
+
+review routes
+const router = require('express').Router();
+const {
+    addReview,
+    getAllReviews,
+    getReviewById,
+    getReviewsByUserId,
+    getReviewsByBookId,
+    updateReview,
+    deleteReview
+
+
+} = require('../controllers/reviewController');
+
+router.post('/addReview', addReview);
+router.get('/getAllReviews', getAllReviews);
+router.get('/:id',getReviewById);
+router.get('/user/:userId',getReviewsByUserId);
+router.get('/book/:bookId',getReviewsByBookId);
+router.put('/update/:id',updateReview);
+router.delete('/deleteReview/:id', deleteReview);
+
+module.exports = router;
+
+
+
+user Routes
+const router = require('express').Router()
+const {addUser, getUserByUsernameAndPassword, 
+    getAllUsers,getUserById, updateUserById, 
+    getUserByEmailAndPassword, getAnalytics} = require('../controllers/userController')
+
+router.post('/register', addUser)
+router.post('/login', getUserByUsernameAndPassword)
+router.post('/v2/login', getUserByEmailAndPassword)
+
+router.get('/getUsers', getAllUsers)
+router.get('/getAnalytics', getAnalytics)
+router.get('/:id', getUserById)
+router.put('/:id', updateUserById)
+
+module.exports = router
+
+
+
+
+
+index==============>
+const express = require('express')
+const mongoose = require('mongoose')
+const userRouter = require('./routes/userRoutes')
+const cartRouter = require('./routes/cartRoutes')
+const bookRouter = require('./routes/bookRoutes')
+const orderRouter = require('./routes/orderRoutes')
+const reviewRouter = require('./routes/reviewRoutes')
+const cors = require('cors')
+
+const app = express()
+//cors
+app.use(cors({
+    origin: "*"
+}))
+//json middleware
+app.use(express.json())
+
+//routes incremental 1
+app.use('/user', userRouter)
+app.use('/cart', cartRouter)
+app.use('/book', bookRouter)
+app.use('/order', orderRouter)
+//routes incremental 3
+app.use('/v2/user',userRouter)
+app.use('/v2/book',bookRouter)
+app.use('/v2/review',reviewRouter)
+app.use('/v2/cart', cartRouter)
+app.use('/v2/order',orderRouter)
+
+
+mongoose.connect('mongodb://localhost:27017/Readify',{
+    useNewUrlParser : true,
+    useUnifiedTopology : true
+}).then(()=>{
+    console.log('Database is successfully connected');
+    app.listen(8080, ()=>{
+        console.log('Server is running on the port 8080');
+    })
+}).catch((error)=>{
+    console.log(console.error);
+    process.exit(0);
+})
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
